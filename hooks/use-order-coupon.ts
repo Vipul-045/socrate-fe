@@ -3,28 +3,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/Api";
-import type { BillingCycle } from "@/lib/pricing";
-import { validateSubscriptionCoupon, type AppliedCoupon } from "@/lib/services";
+import { validateOrderCoupon, type AppliedOrderCoupon, type OrderPriceBreakdown } from "@/lib/services";
 
-/* The coupon on the subscription checkout. The browser only ever holds a
-   code and the label to show for it: the backend maps the code to a
-   Razorpay offer, and checks it again when the subscription is created —
-   a code it refuses then is a 400, never a subscription at full price.
+/* The coupon on the checkout. The browser only ever holds a code, the label
+   to show for it and the price the backend worked out with it: the backend
+   checks the code again when the order is created — a code it refuses then
+   is a 400, never an order at full price.
 
-   Usage, on the page that starts the subscription:
-
-     const coupon = useSubscriptionCoupon(billingCycle);
+     const coupon = useOrderCoupon(planId, currency);
      <CouponField coupon={coupon} disabled={busy} />
-     <Button disabled={busy || coupon.checking} onClick={subscribe}>…</Button>
+     <Button disabled={busy || coupon.checking} onClick={pay}>…</Button>
 
-     // in subscribe():
+     // in pay():
      try {
-       const data = await createSubscription(billingCycle, coupon.applied?.code);
-       // open Razorpay Checkout with data.subscription_id, as before
+       await createRazorpayOrder(planId, coupon.applied?.code, currency);
      } catch (err) {
        const refusal = couponRefusal(err);
        if (refusal) return coupon.reject(refusal); // shown at the field
-       …
      }
 */
 
@@ -47,48 +42,43 @@ function checkFailure(err: unknown): string {
   return "We couldn't reach Socrate. Check your connection and try again.";
 }
 
-/** An applied coupon, and the billing cycle it was checked against. */
-type Applied = AppliedCoupon & { billingCycle: BillingCycle };
+/** An applied coupon, the price with it, and the package and currency it was checked for. */
+type Applied = { coupon: AppliedOrderCoupon; breakdown: OrderPriceBreakdown; key: string };
 
-export function useSubscriptionCoupon(billingCycle: BillingCycle) {
+export function useOrderCoupon(planId: string | null, currency: string | null) {
+  const key = `${planId ?? ""}:${currency ?? ""}`;
   const [applied, setApplied] = useState<Applied | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
   const applyingRef = useRef(false);
 
-  // Applied for another billing cycle than the one now chosen: being checked
-  // again (the effect below). Until it settles the checkout must wait.
-  const rechecking = applied !== null && applied.billingCycle !== billingCycle;
+  // Applied for another package or currency than the one now chosen: being
+  // checked again (below). Until it settles the checkout must wait.
+  const rechecking = applied !== null && applied.key !== key;
 
   useEffect(() => {
-    if (!applied || applied.billingCycle === billingCycle) return;
+    if (!applied || applied.key === key || !planId) return;
     let cancelled = false;
-    validateSubscriptionCoupon(applied.code, billingCycle).then(
+    validateOrderCoupon(planId, applied.coupon.code, currency).then(
       (res) => {
-        if (!cancelled) setApplied({ code: res.code, label: res.label, billingCycle });
+        if (!cancelled) setApplied({ coupon: res.coupon, breakdown: res.breakdown, key });
       },
       (err) => {
         if (cancelled) return;
+        setApplied(null);
         const refusal = couponRefusal(err);
-        if (refusal) {
-          setApplied(null);
-          setError(refusal);
-        } else {
-          // Couldn't ask (offline, rate-limited): keep it. The backend checks
-          // the code again on subscribe, so nothing can slip through here.
-          setApplied({ ...applied, billingCycle });
-        }
+        if (refusal) setError(refusal);
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [applied, billingCycle]);
+  }, [applied, key, planId, currency]);
 
   const apply = useCallback(
     async (rawCode: string) => {
       const code = rawCode.trim();
-      if (applyingRef.current) return;
+      if (applyingRef.current || !planId) return;
       if (!code) {
         setError("Enter a coupon code.");
         return;
@@ -97,8 +87,8 @@ export function useSubscriptionCoupon(billingCycle: BillingCycle) {
       setApplying(true);
       setError(null);
       try {
-        const res = await validateSubscriptionCoupon(code, billingCycle);
-        setApplied({ code: res.code, label: res.label, billingCycle });
+        const res = await validateOrderCoupon(planId, code, currency);
+        setApplied({ coupon: res.coupon, breakdown: res.breakdown, key });
       } catch (err) {
         setApplied(null);
         setError(checkFailure(err));
@@ -107,7 +97,7 @@ export function useSubscriptionCoupon(billingCycle: BillingCycle) {
         setApplying(false);
       }
     },
-    [billingCycle],
+    [planId, currency, key],
   );
 
   const remove = useCallback(() => {
@@ -115,7 +105,7 @@ export function useSubscriptionCoupon(billingCycle: BillingCycle) {
     setError(null);
   }, []);
 
-  /** The backend refused the code when subscribing: show why, at the field. */
+  /** The backend refused the code when the order was created: show why, at the field. */
   const reject = useCallback((message: string) => {
     setApplied(null);
     setError(message);
@@ -123,15 +113,15 @@ export function useSubscriptionCoupon(billingCycle: BillingCycle) {
 
   const clearError = useCallback(() => setError(null), []);
 
-  const shown = useMemo<AppliedCoupon | null>(
-    () => (applied ? { code: applied.code, label: applied.label } : null),
-    [applied],
-  );
+  const shown = useMemo(() => (applied && applied.key === key ? applied.coupon : null), [applied, key]);
+  const breakdown = applied && applied.key === key ? applied.breakdown : null;
 
   return {
     applied: shown,
+    /** The price with the coupon, as the backend worked it out. */
+    breakdown,
     error,
-    /** Applying, or re-checking after a billing-cycle switch: keep Subscribe disabled. */
+    /** Applying, or re-checking after the package or currency changed: keep Pay disabled. */
     checking: applying || rechecking,
     applying,
     apply,
@@ -141,4 +131,4 @@ export function useSubscriptionCoupon(billingCycle: BillingCycle) {
   };
 }
 
-export type SubscriptionCoupon = ReturnType<typeof useSubscriptionCoupon>;
+export type CheckoutCoupon = ReturnType<typeof useOrderCoupon>;

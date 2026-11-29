@@ -5,15 +5,15 @@ import { Check, Loader2, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { SubscriptionCoupon } from "@/hooks/use-subscription-coupon";
+import type { CheckoutCoupon } from "@/hooks/use-order-coupon";
 
-/* "Have a coupon code?" on the subscription checkout. Razorpay Checkout has
-   no coupon field of its own, so the code is entered here, before it opens;
-   state lives in useSubscriptionCoupon so the page can send the code with
-   the subscription and keep its button disabled while one is being checked. */
+/* "Have a coupon code?" on the checkout. Razorpay Checkout has no coupon
+   field of its own, so the code is entered here, before it opens; state
+   lives in useOrderCoupon so the page can send the code with the order and
+   keep its button disabled while one is being checked. */
 
 type CouponFieldProps = {
-  coupon: SubscriptionCoupon;
+  coupon: CheckoutCoupon;
   /** The checkout is starting or open: the coupon can't change under it. */
   disabled?: boolean;
 };

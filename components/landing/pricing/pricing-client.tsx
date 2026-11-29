@@ -12,7 +12,7 @@ import { GetMemberPlans, MemberPlan } from "@/lib/services";
 import { useUser } from "@/components/provider/authoprovider";
 import { useEnterApp } from "@/hooks/use-enter-app";
 import type { DisplayPrice } from "@/lib/pricing";
-import { planTagline } from "@/lib/payment";
+import { intervalLabel, planTagline } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 
 const CURRENCY_SYMBOLS: Record<string, string> = { INR: "₹", USD: "$" };
@@ -191,7 +191,8 @@ export function PricingClient({ proPricing }: { proPricing?: DisplayPrice }) {
         {!loading && plans.length > 0 && (
           <RevealGroup className="grid border-t border-line-strong lg:grid-cols-3">
             {plans.map((plan) => {
-              const highlighted = plan.name === "Pro";
+              // The admin console marks the package to feature; older data: Pro.
+              const highlighted = plan.isPopular ?? plan.name === "Pro";
               const isFree = plan.price === 0;
               // Free is "current" for every signed-in reader not on a paid plan.
               const isCurrent = isFree ? !!userInfo && !hasPaidPlan : currentPlan?.planId === plan._id && hasPaidPlan;
@@ -221,7 +222,9 @@ export function PricingClient({ proPricing }: { proPricing?: DisplayPrice }) {
                         ) : null}
                         <span className="text-price">{price}</span>
                         <span className="text-small text-ink-soft">
-                          {isFree ? "/forever" : "/month"}
+                          {isFree
+                            ? "/forever"
+                            : `/${intervalLabel(plan.billingInterval, plan.billingIntervalCount ?? 1, plan.durationDays)}`}
                         </span>
                       </div>
                       {promo?.discountBadge ? (
@@ -355,10 +358,9 @@ export function PricingClient({ proPricing }: { proPricing?: DisplayPrice }) {
         )}
 
         <p className="mt-[clamp(1.75rem,3vw,2.25rem)] border-t border-[#eae6de] pt-5 text-xs leading-relaxed text-ink-muted">
-          Prices shown in your local currency. Payments are secured by Razorpay.
-          Pro starts with a 7-day free trial for first-time subscribers, then
-          renews automatically until you cancel — anytime, from Settings → Plan
-          &amp; billing.
+          Prices include taxes. Payments are secured by Razorpay. Each payment
+          buys one period of your plan and doesn&apos;t renew automatically —
+          renew from this page when your plan is near its end.
         </p>
       </Container>
     </Section>
