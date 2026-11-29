@@ -299,24 +299,24 @@ export const FAQS: readonly FaqItem[] = [
     featured: true,
   },
   {
-    q: "Is there a free trial?",
-    a: "Yes. If you haven't subscribed to Pro before, your first 7 days are free and nothing is charged until the trial ends. The trial is once per account — subscribe again later and billing starts straight away.",
+    q: "How does paying for Pro work?",
+    a: "You pay once for a month or a year of Pro, at the price shown at checkout. Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Nothing is charged again unless you choose to renew.",
   },
   {
     q: "Does Pro renew automatically?",
-    a: "Yes. Pro renews every month or every year, whichever you chose at checkout, until you cancel. Payments are handled securely by Razorpay, and the first time you'll be asked to approve autopay with your card or UPI app.",
+    a: "No. Each payment covers one period, and nothing renews by itself. In the last 7 days of your plan you can renew from the pricing page; the new period starts when the current one ends, so you don't lose any days. If you started a recurring subscription earlier, it keeps renewing until you cancel it.",
   },
   {
-    q: "Can I cancel anytime?",
-    a: "Yes, from Settings → Plan & billing in the app — no email required. Cancel during your free trial and you're never charged. Cancel a paid plan and you keep Pro until the end of the period you've paid for; it just won't renew. If you've had a trial before and cancel within 48 hours of your first payment, we refund that payment in full.",
+    q: "Can I upgrade or cancel?",
+    a: "Upgrading to a higher plan takes effect straight away. There's nothing to cancel on a one-time payment — your plan simply ends at the end of the period you paid for. Recurring subscriptions started earlier can be cancelled from Settings → Plan & billing and stay active until the end of the paid period.",
   },
   {
     q: "What if a payment fails?",
-    a: "We retry it over the next few days and your Pro stays on meanwhile. To pay with a different card or UPI ID, use Fix payment in Settings → Plan & billing.",
+    a: "Nothing is charged and your plan doesn't change — just try again at checkout, with the same method or another one. If money left your account for a payment that didn't go through, it's refunded automatically.",
   },
   {
     q: "How do I use a coupon code?",
-    a: "At checkout, choose \"Have a coupon code?\" and enter it before you pay. The discount is applied when you're charged, and Razorpay shows the final amount. A code can't be added to a subscription that's already running.",
+    a: "At checkout, choose \"Have a coupon code?\" and enter it before you pay. You'll see the discounted price before you pay, and the discount applies to that payment.",
   },
   {
     q: "What's the note download format?",

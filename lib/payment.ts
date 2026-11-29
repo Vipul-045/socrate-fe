@@ -27,19 +27,38 @@ export function periodLabel(durationDays: number): string {
   return `${durationDays} days`;
 }
 
-/** Paise to "₹480.24" (whole amounts without decimals). */
-export function formatAmount(paise: number, currency: string): string {
-  const value = paise / 100;
+/** Decimal places of a currency's subunit: INR 2, JPY 0, KWD 3. */
+export function currencyDigits(currency: string): number {
   try {
-    return new Intl.NumberFormat("en-IN", {
+    return new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return 2;
+  }
+}
+
+/** Subunits (paise, cents, …) to "₹480.24" (whole amounts without decimals). */
+export function formatAmount(subunits: number, currency: string): string {
+  const code = currency || "INR";
+  const digits = currencyDigits(code);
+  const value = subunits / 10 ** digits;
+  const whole = Number.isInteger(value);
+  try {
+    return new Intl.NumberFormat(code === "INR" ? "en-IN" : "en", {
       style: "currency",
-      currency: currency || "INR",
-      minimumFractionDigits: value % 1 === 0 ? 0 : 2,
-      maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+      currency: code,
+      minimumFractionDigits: whole ? 0 : digits,
+      maximumFractionDigits: whole ? 0 : digits,
     }).format(value);
   } catch {
-    return `${currency} ${value.toFixed(2)}`;
+    return `${code} ${value.toFixed(digits)}`;
   }
+}
+
+/** "month", "year", "3 months", "45 days": one paid period of a package. */
+export function intervalLabel(interval: string | undefined, count = 1, durationDays = 30): string {
+  if (interval === "monthly") return count === 1 ? "month" : `${count} months`;
+  if (interval === "yearly") return count === 1 ? "year" : `${count} years`;
+  return periodLabel(durationDays);
 }
 
 export function formatDate(iso: string | Date | null | undefined): string | null {

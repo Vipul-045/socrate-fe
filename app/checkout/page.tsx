@@ -17,36 +17,44 @@ import {
   SupportLine,
 } from "@/components/checkout/checkout-ui";
 import { CouponField } from "@/components/checkout/coupon-field";
-import { couponRefusal, useSubscriptionCoupon } from "@/hooks/use-subscription-coupon";
+import { couponRefusal, useOrderCoupon } from "@/hooks/use-order-coupon";
 import { ApiError } from "@/lib/Api";
 import { APP_URL, safeInternalPath } from "@/lib/navigation";
-import { failureFromCheckout, failureMessage, formatAmount, formatDate, periodLabel, planTagline } from "@/lib/payment";
-import type { BillingCycle } from "@/lib/pricing";
 import {
-  createSubscription,
-  getSubscriptionCheckoutStatus,
-  getSubscriptionSummary,
+  failureFromCheckout,
+  failureMessage,
+  formatAmount,
+  formatDate,
+  intervalLabel,
+  periodLabel,
+  planTagline,
+} from "@/lib/payment";
+import {
+  createRazorpayOrder,
+  getOrderSummary,
+  getPaymentStatus,
   GetMemberPlans,
   MemberPlan,
-  SubscriptionStatus,
-  SubscriptionSummaryResponse,
-  verifySubscription,
+  OrderStatus,
+  OrderSummaryResponse,
+  verifyRazorpayPayment,
 } from "@/lib/services";
 import type { RazorpayPaymentResponse } from "@/types/razorpay";
 import { cn } from "@/lib/utils";
 
-/* ─── /checkout?planId=…&cycle=…&returnTo=…&subscription=… ───
-   A subscription with a free trial: the browser picks a billing cycle (and
-   maybe a coupon); the backend creates the Razorpay subscription, and alone
-   decides when the trial has started. The reader authorises autopay in
-   Razorpay Checkout; nothing is charged until the trial ends. Once a
-   subscription exists its id joins the URL, so a refresh — or signing in
-   again — picks up where it stands instead of starting over.
+/* ─── /checkout?planId=…&currency=…&returnTo=…&order=… ───
+   One payment for one period of a package. The package, its price and
+   whether paying is allowed all come from the backend (which reads them
+   from its own database — Razorpay holds no plans); the browser only names
+   the package, a currency and maybe a coupon code. Once an order exists its
+   id joins the URL, so a refresh — or signing in again — picks up where the
+   payment stands instead of starting over.
 
-   Nothing here shows "started" or "failed" on the browser's say-so alone:
+   Nothing here shows "paid" or "failed" on the browser's say-so alone:
    success waits for the backend, and anything uncertain (a closed window, a
-   UPI mandate still out, a lost connection) is checked with the backend
-   until it settles or we say plainly that it's still being confirmed. */
+   UPI request still out, a lost connection) is checked with the backend —
+   which asks Razorpay — until it settles or we say plainly that it's still
+   being confirmed. */
 
 const RAZORPAY_CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -73,30 +81,20 @@ function loadRazorpayScript(): Promise<boolean> {
   return razorpayScriptPromise;
 }
 
-const CYCLES: BillingCycle[] = ["monthly", "yearly"];
-const PERIOD: Record<BillingCycle, string> = { monthly: "month", yearly: "year" };
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The statuses in which the trial (or the paid plan after it) is running. */
-const GRANTED = new Set<SubscriptionStatus>(["trialing", "active"]);
-
-const isCycle = (value: string | null): value is BillingCycle => value === "monthly" || value === "yearly";
-
 type Phase =
   | { kind: "loading" }
   /** `reason`: the short code under the screen (reasonCode). */
   | { kind: "unavailable"; reason: string }
   | { kind: "load-error"; network: boolean; reason: string }
-  | { kind: "already-active"; until: string | null }
-  /** The plan summary and Start button; `notice` explains a start that didn't work. */
+  | { kind: "already-active"; until: string | null; message: string | null }
+  /** The summary and Pay button; `notice` explains a payment that didn't go through. */
   | { kind: "ready"; notice?: string }
-  /** Creating the subscription and loading Razorpay. */
+  /** Creating the order and loading Razorpay. */
   | { kind: "starting" }
   /** Razorpay's window is open. */
   | { kind: "open" }
   | { kind: "verifying"; after: Origin }
-  /** `trial`: a free trial began; otherwise the first charge was taken in Checkout. */
-  | { kind: "success"; trial: boolean; trialEnd: string | null; coupon: string | null }
+  | { kind: "success"; startsAt: string | null }
   | { kind: "failed"; reason: string }
   | { kind: "cancelled" }
   /** Still not settled after waiting: never called a failure. */
@@ -106,13 +104,13 @@ type Phase =
 /** What sent us to ask the backend: a success callback (verified or not), a closed window, or a reload. */
 type Origin = "payment" | "unverified" | "dismiss" | "resume";
 
-/* The phases in which nothing has been authorised: a sign-out elsewhere
-   simply shows the sign-in prompt. After that we keep going — the backend's
-   401 then says "sign in again", with the subscription kept safe. */
+/* The phases in which nothing has been paid: a sign-out elsewhere simply
+   shows the sign-in prompt. After that we keep going — the backend's 401
+   then says "sign in again", with the order kept safe in the URL. */
 const BEFORE_PAYMENT = new Set<Phase["kind"]>(["loading", "unavailable", "load-error", "already-active", "ready"]);
 
-/* About half a minute of asking, quickly at first. A UPI Autopay mandate
-   approved in the app, or a webhook a little late, usually lands inside this. */
+/* About half a minute of asking, quickly at first. A UPI payment approved in
+   the app, or a webhook a little late, usually lands inside this. */
 const POLL_DELAYS_MS = [0, 1500, 2000, 2500, 3000, 3000, 4000, 4000, 5000, 5000];
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,18 +119,13 @@ const errorCode = (err: unknown) =>
   err instanceof ApiError ? (err.body as { code?: string } | null)?.code : undefined;
 
 /* The short code under an error screen, so causes that look alike to the
-   reader can be told apart in production, where explainInDev says nothing:
-     PLAN_NOT_FOUND · monthly NOT_LINKED · yearly NO_PRICE   /summary sells nothing, and why per cycle
-     PLAN_ID_NOT_SOLD          the URL's planId isn't a plan /summary sells
-     SUMMARY_404, CREATE_404   a 404 without the backend's code: a backend without the route
-     SUMMARY_500 · <code>      any other answer; NETWORK: no answer */
-function reasonCode(call: "SUMMARY" | "CREATE", err: unknown): string {
+   reader can be told apart in production:
+     SUMMARY_404 · PLAN_NOT_FOUND   the package isn't on sale (inactive, archived, unknown)
+     ORDER_400 · PLAN_NOT_PURCHASABLE   no price in an enabled currency
+     NETWORK: no answer */
+function reasonCode(call: "SUMMARY" | "ORDER", err: unknown): string {
   if (!(err instanceof ApiError)) return "NETWORK";
   const code = errorCode(err);
-  if (code === "PLAN_NOT_FOUND") {
-    const reasons = (err.body as { reasons?: Record<string, string> } | null)?.reasons ?? {};
-    return [code, ...Object.entries(reasons).map(([cycle, why]) => `${cycle} ${why}`)].join(" · ");
-  }
   return code ? `${call}_${err.status} · ${code}` : `${call}_${err.status}`;
 }
 
@@ -141,10 +134,6 @@ function ReasonLine({ code }: { code: string }) {
   return <p className="break-words font-mono text-[11px] leading-[1.5] tracking-[0.02em] text-ink-muted">Reason: {code}</p>;
 }
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKENDBASEURL || "http://localhost:3000";
-
-/* In development, why checkout couldn't show the plan, in the console: the
-   screens a reader sees don't say, and more than one cause looks alike. */
 function explainInDev(reason: string, detail?: unknown) {
   if (process.env.NODE_ENV === "production") return;
   console.warn(`[checkout] ${reason}`, ...(detail === undefined ? [] : [detail]));
@@ -180,60 +169,45 @@ function useReturnPath(param: string | null) {
   return fromParam || fromReferrer || "/pricing";
 }
 
-/** The cycle to open on: ?cycle= if it's sold, else the one /pricing's planId names, else the first. */
-function initialCycle(summary: SubscriptionSummaryResponse, cycleParam: string | null, planId: string | null) {
-  if (isCycle(cycleParam) && summary.cycles[cycleParam]) return cycleParam;
-  const sold = CYCLES.filter((c) => summary.cycles[c]);
-  return sold.find((c) => planId && summary.cycles[c]?.planId === planId) ?? sold[0] ?? null;
-}
+const CURRENCY = /^[A-Z]{3}$/;
 
 function CheckoutPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const planId = searchParams.get("planId");
-  const cycleParam = searchParams.get("cycle");
+  const currencyParam = searchParams.get("currency")?.toUpperCase() ?? null;
   const returnParam = searchParams.get("returnTo");
-  const subscriptionParam = searchParams.get("subscription");
+  const orderParam = searchParams.get("order");
   const backHref = useReturnPath(returnParam);
 
   const { userInfo, isLoading: sessionLoading, isUnreachable: sessionUnreachable, refresh } = useUser();
   const signedIn = !!userInfo;
 
-  // Nothing named — no plan, cycle or subscription: choosing one is pricing's job.
-  const nothingNamed = !planId && !cycleParam && !subscriptionParam;
+  // No package named: choosing one is pricing's job.
+  const nothingNamed = !planId;
   useEffect(() => {
     if (nothingNamed) router.replace("/pricing");
   }, [nothingNamed, router]);
 
   const [plans, setPlans] = useState<MemberPlan[]>([]);
-  const [summary, setSummary] = useState<SubscriptionSummaryResponse | null>(null);
-  const [cycle, setCycle] = useState<BillingCycle | null>(null);
-  /** When the summary was loaded: the trial's end is counted from it. */
-  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const [summary, setSummary] = useState<OrderSummaryResponse | null>(null);
+  const [currency, setCurrency] = useState<string | null>(currencyParam && CURRENCY.test(currencyParam) ? currencyParam : null);
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const [reloadToken, setReloadToken] = useState(0);
 
-  const coupon = useSubscriptionCoupon(cycle ?? "monthly");
+  const coupon = useOrderCoupon(planId, summary?.breakdown.currency ?? currency);
 
-  /* Every step carries the run it belongs to. A newer run (Start again, a
+  /* Every step carries the run it belongs to. A newer run (Pay again, a
      reload, leaving the page) quietly retires the older one, so a late
      answer can never overwrite where the reader is now. */
   const run = useRef(0);
   const starting = useRef(false);
-  const subscriptionId = useRef<string | null>(subscriptionParam);
-  /** The coupon the running subscription was created with, for the success screen. */
-  const startedCoupon = useRef<string | null>(null);
+  const orderId = useRef<string | null>(orderParam);
   const loadedFor = useRef<string | null>(null);
-  // Read inside the load effect, which runs once per plan: the latest value
-  // without making the URL's cycle a reason to load again.
-  const cycleParamRef = useRef(cycleParam);
-  useEffect(() => {
-    cycleParamRef.current = cycleParam;
-  }, [cycleParam]);
 
   useEffect(() => () => void run.current++, []);
 
-  // The full plan list, for the features.
+  // The full package list, for the feature limits.
   useEffect(() => {
     let cancelled = false;
     GetMemberPlans()
@@ -248,25 +222,25 @@ function CheckoutPageInner() {
     };
   }, []);
 
-  const selected = cycle ? summary?.cycles[cycle] ?? null : null;
-  const currentPlan = useMemo(() => plans.find((p) => p._id === selected?.planId) ?? null, [plans, selected]);
-  const soldCycles = summary ? CYCLES.filter((c) => summary.cycles[c]) : [];
+  const pkg = summary?.plan ?? null;
+  const listed = useMemo(() => plans.find((p) => p._id === planId || (p.slug && p.slug === planId)) ?? null, [plans, planId]);
+  const period = pkg ? intervalLabel(pkg.billingInterval, pkg.billingIntervalCount ?? 1, pkg.durationDays) : "month";
 
-  /** This page's URL, with the subscription (or without one). */
+  /** This page's URL, with the order (or without one). */
   const checkoutUrl = useCallback(
-    (subscription: string | null, nextCycle: BillingCycle | null = cycle) => {
+    (order: string | null, nextCurrency: string | null = currency) => {
       const params = new URLSearchParams();
       if (planId) params.set("planId", planId);
-      if (nextCycle) params.set("cycle", nextCycle);
+      if (nextCurrency) params.set("currency", nextCurrency);
       if (returnParam) params.set("returnTo", returnParam);
-      if (subscription) params.set("subscription", subscription);
+      if (order) params.set("order", order);
       return `/checkout?${params.toString()}`;
     },
-    [planId, returnParam, cycle],
+    [planId, returnParam, currency],
   );
 
-  const forgetSubscription = useCallback(() => {
-    subscriptionId.current = null;
+  const forgetOrder = useCallback(() => {
+    orderId.current = null;
     router.replace(checkoutUrl(null), { scroll: false });
   }, [checkoutUrl, router]);
 
@@ -277,20 +251,18 @@ function CheckoutPageInner() {
     setPhase({ kind: "session-expired" });
   }, [refresh]);
 
-  const finishStarted = useCallback(
-    async (id: number, status: SubscriptionStatus, trialEnd: string | null, couponCode: string | null) => {
-      // Pick up the new plan for the nav; the subscription itself has already started.
+  const finishPaid = useCallback(
+    async (id: number) => {
+      // Pick up the new plan for the nav; the membership itself already exists.
       await refresh({ quiet: true });
-      if (run.current === id) {
-        setPhase({ kind: "success", trial: status === "trialing", trialEnd, coupon: startedCoupon.current ?? couponCode });
-      }
+      if (run.current === id) setPhase({ kind: "success", startsAt: summary?.purchase?.startsAt ?? null });
     },
-    [refresh],
+    [refresh, summary],
   );
 
-  /** Ask the backend until the trial has started, or say it's still being confirmed. */
+  /** Ask the backend (which asks Razorpay) until the payment settles, or say it's still being confirmed. */
   const settle = useCallback(
-    async (subscription: string, after: Origin) => {
+    async (order: string, after: Origin) => {
       const id = ++run.current;
       setPhase({ kind: "verifying", after });
 
@@ -298,47 +270,50 @@ function CheckoutPageInner() {
         if (delay) await wait(delay);
         if (run.current !== id) return;
 
-        let status;
+        let status: { status: OrderStatus; failureReason?: string };
         try {
-          status = (await getSubscriptionCheckoutStatus(subscription)).subscription;
+          status = (await getPaymentStatus(order)).order;
         } catch (err) {
           if (run.current !== id) return;
           if (err instanceof ApiError && err.status === 401) return sessionEnded();
           if (err instanceof ApiError && err.status === 404) {
-            // Not a subscription of this account (an old link, another account's URL).
-            forgetSubscription();
+            // Not an order of this account (an old link, another account's URL).
+            forgetOrder();
             return setPhase({ kind: "ready" });
           }
           continue; // the network or the backend: ask again
         }
         if (run.current !== id) return;
 
-        if (GRANTED.has(status.status)) return finishStarted(id, status.status, status.trialEnd ?? null, status.couponCode);
-        if (status.status === "pending") {
-          // Nothing authorised: a closed window was a cancellation, a reload
-          // is simply the checkout again. After a success callback the
-          // webhook may still be on its way — keep asking.
-          if (after === "dismiss") return setPhase({ kind: "cancelled" });
-          if (after === "resume") return setPhase({ kind: "ready" });
-          continue;
+        switch (status.status) {
+          case "paid":
+            return finishPaid(id);
+          case "failed":
+            return setPhase({ kind: "failed", reason: status.failureReason ?? "unknown" });
+          case "expired":
+            forgetOrder();
+            return setPhase({ kind: "ready", notice: "That checkout can't be used any more. Pay again — you haven't been charged." });
+          case "created":
+            // Nothing paid: a closed window was a cancellation, a reload is
+            // simply the checkout again. After a success callback the payment
+            // may still be on its way — keep asking.
+            if (after === "dismiss") return setPhase({ kind: "cancelled" });
+            if (after === "resume") return setPhase({ kind: "ready" });
+            continue;
+          default:
+            continue; // processing, unknown
         }
-        // Cancelled, halted, expired: this one is over. Nothing was charged for it.
-        forgetSubscription();
-        return setPhase({
-          kind: "ready",
-          notice: "That checkout can't be used any more. Start again — you haven't been charged.",
-        });
       }
       if (run.current === id) setPhase({ kind: "pending", unverified: after === "unverified" });
     },
-    [finishStarted, forgetSubscription, sessionEnded],
+    [finishPaid, forgetOrder, sessionEnded],
   );
 
-  /* Load the prices (and, after a reload, where a subscription stands) once
-     per plan — not again when the session object changes under us. */
+  /* Load the price (and, after a reload, where an order stands) once per
+     package and currency — not again when the session object changes. */
   useEffect(() => {
-    if (sessionLoading || !signedIn) return;
-    const key = `${planId ?? ""}:${reloadToken}`;
+    if (sessionLoading || !signedIn || !planId) return;
+    const key = `${planId}:${currency ?? ""}:${reloadToken}`;
     if (loadedFor.current === key) return;
     loadedFor.current = key;
 
@@ -348,76 +323,36 @@ function CheckoutPageInner() {
 
     (async () => {
       try {
-        const resume = subscriptionId.current;
-        const [summaryResult, statusResult] = await Promise.allSettled([
-          getSubscriptionSummary(),
-          resume ? getSubscriptionCheckoutStatus(resume) : Promise.resolve(null),
-        ]);
-        if (run.current !== id) return;
-
-        if (summaryResult.status === "fulfilled") {
-          setSummary(summaryResult.value);
-          setLoadedAt(Date.now());
-          setCycle(initialCycle(summaryResult.value, cycleParamRef.current, planId));
-        }
-
-        // A subscription in the URL: where it stands comes first.
-        if (resume) {
-          if (statusResult.status === "fulfilled" && statusResult.value) {
-            const { status, trialEnd, couponCode, billingCycle } = statusResult.value.subscription;
-            if (billingCycle && summaryResult.status === "fulfilled" && summaryResult.value.cycles[billingCycle]) {
-              setCycle(billingCycle);
-            }
-            if (GRANTED.has(status)) return finishStarted(id, status, trialEnd ?? null, couponCode);
-            // "pending": nothing authorised yet — show the checkout. Anything
-            // else is over: start afresh.
-            if (status !== "pending") forgetSubscription();
-          } else if (statusResult.status === "rejected") {
-            const err = statusResult.reason;
-            if (err instanceof ApiError && err.status === 401) return sessionEnded();
-            if (err instanceof ApiError && err.status === 404) forgetSubscription();
-            else return void settle(resume, "resume");
-          }
-        }
-
-        if (summaryResult.status === "rejected") {
-          const err = summaryResult.reason;
+        let loaded: OrderSummaryResponse;
+        try {
+          loaded = await getOrderSummary(planId, currency);
+        } catch (err) {
+          if (run.current !== id) return;
           if (err instanceof ApiError && err.status === 401) return sessionEnded();
-          // Only the backend's own PLAN_NOT_FOUND means there's no plan to sell.
-          // Any other 404 is a backend without this route — not the plan's fault.
-          if (err instanceof ApiError && err.status === 404 && errorCode(err) === "PLAN_NOT_FOUND") {
-            explainInDev(
-              "Plan unavailable: GET /api/subscriptions/summary says no billing cycle can be sold — no RAZORPAY_PLAN_ID_PRO_IN_* is linked to an active MembershipPlan (backend: npm run set:pro-plan-razorpay).",
-              err.body,
-            );
+          if (err instanceof ApiError && errorCode(err) === "CURRENCY_NOT_SUPPORTED") {
+            // A currency from an old link: the package's own instead.
+            setCurrency(null);
+            router.replace(checkoutUrl(orderId.current, null), { scroll: false });
+            return;
+          }
+          if (err instanceof ApiError && (errorCode(err) === "PLAN_NOT_FOUND" || errorCode(err) === "PLAN_NOT_PURCHASABLE")) {
+            explainInDev(`Package ${planId} isn't on sale: inactive, archived, unknown, or no price in an enabled currency.`, err.body);
             return setPhase({ kind: "unavailable", reason: reasonCode("SUMMARY", err) });
           }
-          explainInDev(
-            err instanceof ApiError
-              ? `Checkout couldn't load: GET ${BACKEND_URL}/api/subscriptions/summary answered ${err.status}` +
-                  (err.status === 404
-                    ? " with no PLAN_NOT_FOUND — that backend has no such route: an older deploy, or NEXT_PUBLIC_BACKENDBASEURL pointing at the wrong backend."
-                    : ".")
-              : `Checkout couldn't load: ${BACKEND_URL} couldn't be reached.`,
-            err instanceof ApiError ? err.body : err,
-          );
-          return setPhase({
-            kind: "load-error",
-            network: !(err instanceof ApiError),
-            reason: reasonCode("SUMMARY", err),
-          });
+          explainInDev("Checkout couldn't load the order summary.", err instanceof ApiError ? err.body : err);
+          return setPhase({ kind: "load-error", network: !(err instanceof ApiError), reason: reasonCode("SUMMARY", err) });
         }
+        if (run.current !== id) return;
+        setSummary(loaded);
+        if (!(loaded.breakdown.totalAmount > 0)) return setPhase({ kind: "unavailable", reason: "FREE_PACKAGE" });
 
-        const loaded = summaryResult.value;
-        // /pricing named a plan this checkout doesn't sell.
-        if (planId && !CYCLES.some((c) => loaded.cycles[c]?.planId === planId)) {
-          explainInDev(
-            `Plan unavailable: planId ${planId} in the URL isn't the MembershipPlan of any billing cycle the backend sells (GET /api/subscriptions/summary cycles below).`,
-            loaded.cycles,
-          );
-          return setPhase({ kind: "unavailable", reason: "PLAN_ID_NOT_SOLD" });
+        // An order in the URL: where it stands comes first.
+        const resume = orderId.current;
+        if (resume) return void settle(resume, "resume");
+
+        if (loaded.alreadySubscribed) {
+          return setPhase({ kind: "already-active", until: loaded.activeUntil ?? null, message: loaded.message ?? null });
         }
-        if (loaded.alreadySubscribed) return setPhase({ kind: "already-active", until: loaded.activeUntil ?? null });
         setPhase({ kind: "ready" });
       } finally {
         finished = true;
@@ -429,34 +364,32 @@ function CheckoutPageInner() {
     return () => {
       if (!finished) loadedFor.current = null;
     };
-  }, [sessionLoading, signedIn, planId, reloadToken, settle, finishStarted, forgetSubscription, sessionEnded]);
+  }, [sessionLoading, signedIn, planId, currency, reloadToken, settle, sessionEnded, checkoutUrl, router]);
 
-  /** Razorpay's success callback: the backend checks the signature, or we ask where the subscription stands. */
-  const confirmAuthorisation = useCallback(
-    async (subscription: string, response: RazorpayPaymentResponse) => {
+  /** Razorpay's success callback: the backend checks the signature, or we ask where the payment stands. */
+  const confirmPayment = useCallback(
+    async (order: string, response: RazorpayPaymentResponse) => {
       const id = ++run.current;
       setPhase({ kind: "verifying", after: "payment" });
       let after: Origin = "payment";
       try {
-        const verified = await verifySubscription(response);
+        const verified = await verifyRazorpayPayment(response);
         if (run.current !== id) return;
-        if (verified?.success && GRANTED.has(verified.status)) {
-          return finishStarted(id, verified.status, verified.trial_end ?? null, null);
-        }
+        if (verified?.success && verified.status === "paid") return finishPaid(id);
       } catch (err) {
         if (run.current !== id) return;
         if (err instanceof ApiError && err.status === 401) return sessionEnded();
         if (errorCode(err) === "VERIFICATION_FAILED") after = "unverified";
       }
-      return settle(subscription, after);
+      return settle(order, after);
     },
-    [finishStarted, settle, sessionEnded],
+    [finishPaid, settle, sessionEnded],
   );
 
   const { applied: appliedCoupon, checking: couponChecking, reject: rejectCoupon } = coupon;
 
-  const startTrial = useCallback(async () => {
-    if (!cycle || starting.current || couponChecking) return;
+  const pay = useCallback(async () => {
+    if (!planId || starting.current || couponChecking) return;
     starting.current = true;
     const id = ++run.current;
     setPhase({ kind: "starting" });
@@ -464,7 +397,7 @@ function CheckoutPageInner() {
     try {
       const [scriptLoaded, data] = await Promise.all([
         loadRazorpayScript(),
-        createSubscription(cycle, appliedCoupon?.code),
+        createRazorpayOrder(planId, appliedCoupon?.code, summary?.breakdown.currency ?? currency),
       ]);
       if (run.current !== id) return;
 
@@ -475,39 +408,36 @@ function CheckoutPageInner() {
             "We couldn't load the secure payment window. Check your connection — or pause any ad or content blocker — and try again.",
         });
       }
-      if (!data?.subscription_id || !data.key_id) throw new Error("Incomplete subscription response");
+      if (!data?.order?.id || !data.key_id) throw new Error("Incomplete order response");
 
-      const subscription = data.subscription_id;
-      subscriptionId.current = subscription;
-      startedCoupon.current = data.coupon_applied?.label ?? null;
-      router.replace(checkoutUrl(subscription), { scroll: false });
+      const order = data.order.id;
+      orderId.current = order;
+      router.replace(checkoutUrl(order), { scroll: false });
 
-      // Exactly one of: authorised, failed, closed — whichever Checkout reports first.
+      // Exactly one of: paid, failed, closed — whichever Checkout reports first.
       let settled = false;
-      const planName = summary?.cycles[cycle]?.name ?? "Pro";
       const razorpay = new window.Razorpay({
         key: data.key_id,
-        subscription_id: subscription,
+        order_id: order,
+        amount: data.order.amount,
+        currency: data.order.currency,
         name: "Socrate",
-        description: data.trial_end
-          ? `Socrate ${planName} — ${summary?.trialDays ?? 7}-day free trial`
-          : `Socrate ${planName}, ${cycle}`,
+        description: `Socrate ${pkg?.name ?? "plan"}, 1 ${period}`,
         prefill: { name: userInfo?.name, email: userInfo?.email },
-        notes: { billingCycle: cycle },
         theme: { color: "#1a1815" },
         // A failure comes back here, to explain it and offer a clean retry.
         retry: { enabled: false },
         handler: (response: RazorpayPaymentResponse) => {
           settled = true;
-          void confirmAuthorisation(subscription, response);
+          void confirmPayment(order, response);
         },
         modal: {
           ondismiss: () => {
             if (settled || run.current !== id) return;
             settled = true;
-            // Closing the window isn't proof nothing was authorised (a UPI
-            // app may still approve the mandate): ask before calling it cancelled.
-            void settle(subscription, "dismiss");
+            // Closing the window isn't proof nothing was paid (a UPI app may
+            // still approve it): ask before calling it cancelled.
+            void settle(order, "dismiss");
           },
         },
       });
@@ -521,19 +451,8 @@ function CheckoutPageInner() {
           // Already closing.
         }
         const outcome = failureFromCheckout(response?.error);
-        if (outcome === "pending" || outcome === "already_paid") return void settle(subscription, "payment");
+        if (outcome === "pending" || outcome === "already_paid") return void settle(order, "payment");
         setPhase(outcome === "cancelled" ? { kind: "cancelled" } : { kind: "failed", reason: outcome });
-
-        // A second opinion from the backend, in case the mandate went through after all.
-        const shown = run.current;
-        getSubscriptionCheckoutStatus(subscription)
-          .then(({ subscription: status }) => {
-            if (run.current !== shown) return;
-            if (GRANTED.has(status.status)) void finishStarted(shown, status.status, status.trialEnd ?? null, status.couponCode);
-          })
-          .catch(() => {
-            // The failure screen stands; "Try again" asks afresh.
-          });
       });
 
       razorpay.open();
@@ -541,27 +460,21 @@ function CheckoutPageInner() {
     } catch (err) {
       if (run.current !== id) return;
       if (err instanceof ApiError && err.status === 401) return sessionEnded();
-      // The coupon was refused when subscribing: say why at the field, and
-      // let the reader remove it or try another — never full price unasked.
+      // The coupon was refused when ordering: say why at the field, and let
+      // the reader remove it or try another — never full price unasked.
       const refusal = couponRefusal(err);
       if (refusal) {
         rejectCoupon(refusal);
         return setPhase({ kind: "ready" });
       }
       if (errorCode(err) === "ALREADY_SUBSCRIBED") {
-        const session = await refresh({ quiet: true });
+        await refresh({ quiet: true });
         if (run.current !== id) return;
-        const until =
-          ((err as ApiError).body as { activeUntil?: string | null } | null)?.activeUntil ??
-          session.membership?.endDate ??
-          session.membership?.currentPeriodEnd ??
-          session.membership?.trialEnd ??
-          null;
-        return setPhase({ kind: "already-active", until });
+        const body = (err as ApiError).body as { activeUntil?: string | null; message?: string } | null;
+        return setPhase({ kind: "already-active", until: body?.activeUntil ?? null, message: body?.message ?? null });
       }
-      if (err instanceof ApiError && err.status === 404) {
-        explainInDev(`Plan unavailable: POST ${BACKEND_URL}/api/subscriptions/create answered 404.`, err.body);
-        return setPhase({ kind: "unavailable", reason: reasonCode("CREATE", err) });
+      if (err instanceof ApiError && (err.status === 404 || errorCode(err) === "PLAN_NOT_PURCHASABLE")) {
+        return setPhase({ kind: "unavailable", reason: reasonCode("ORDER", err) });
       }
       console.error("Couldn't start checkout:", err);
       setPhase({
@@ -570,51 +483,48 @@ function CheckoutPageInner() {
           err instanceof ApiError
             ? err.status === 429
               ? "Too many attempts in a short time. Please wait a few minutes and try again."
-              : "We couldn't start your trial right now. Please try again in a moment."
+              : "We couldn't start the payment right now. Please try again in a moment."
             : "We couldn't reach Socrate. Check your connection and try again.",
       });
     } finally {
       starting.current = false;
     }
   }, [
-    cycle,
+    planId,
     couponChecking,
     appliedCoupon,
     rejectCoupon,
+    summary,
+    currency,
     checkoutUrl,
     router,
-    summary,
+    pkg,
+    period,
     userInfo,
-    confirmAuthorisation,
+    confirmPayment,
     settle,
-    finishStarted,
     refresh,
     sessionEnded,
   ]);
 
-  const chooseCycle = (next: BillingCycle) => {
-    if (next === cycle) return;
-    setCycle(next);
-    subscriptionId.current = null;
+  const chooseCurrency = (next: string) => {
+    if (next === (summary?.breakdown.currency ?? currency)) return;
+    setCurrency(next);
+    orderId.current = null;
     router.replace(checkoutUrl(null, next), { scroll: false });
   };
 
   const retryLoad = () => {
-    subscriptionId.current = null;
+    orderId.current = null;
     router.replace(checkoutUrl(null), { scroll: false });
     setReloadToken((n) => n + 1);
     // The session check couldn't reach the backend either: ask again.
     if (sessionUnreachable) void refresh();
   };
 
-  const signInHref = `/login?next=${encodeURIComponent(checkoutUrl(subscriptionParam))}`;
+  const signInHref = `/login?next=${encodeURIComponent(checkoutUrl(orderParam))}`;
   const back = <PanelAction href={backHref}>{backLabel(backHref)}</PanelAction>;
-  const planName = selected?.name ?? currentPlan?.name ?? "Pro";
-  const trialDays = summary?.trialDays ?? 7;
-  // One free trial per account: a reader who has had theirs pays today.
-  const trial = summary?.trialEligible ?? true;
-  const price = selected ? formatAmount(selected.amount, selected.currency) : null;
-  const period = cycle ? PERIOD[cycle] : "month";
+  const planName = pkg?.name ?? listed?.name ?? "Pro";
 
   if (nothingNamed) {
     return (
@@ -677,6 +587,9 @@ function CheckoutPageInner() {
     );
   }
 
+  const breakdown = coupon.breakdown ?? summary?.breakdown ?? null;
+  const total = breakdown ? formatAmount(breakdown.totalAmount, breakdown.currency) : null;
+
   switch (phase.kind) {
     case "loading":
       return (
@@ -737,7 +650,7 @@ function CheckoutPageInner() {
           <StatusPanel
             tone="success"
             label="Already active"
-            title={`Your ${planName} plan is already active`}
+            title="Your plan is already active"
             actions={
               <>
                 <PanelAction primary onClick={() => window.location.assign(APP_URL)}>
@@ -747,10 +660,8 @@ function CheckoutPageInner() {
               </>
             }
           >
-            <p>
-              There&apos;s nothing to pay.{" "}
-              {until ? `Your current ${planName} period runs to ${until}.` : `Your ${planName} features are ready to use.`}
-            </p>
+            <p>There&apos;s nothing to pay now. {phase.message ?? ""}</p>
+            {until ? <p>Your current plan runs to {until}.</p> : null}
           </StatusPanel>
         </CheckoutColumn>
       );
@@ -761,16 +672,8 @@ function CheckoutPageInner() {
         <CheckoutColumn>
           <StatusPanel
             tone="progress"
-            label={phase.after === "dismiss" ? "Checking" : trial ? "Starting your trial" : "Confirming"}
-            title={
-              phase.after === "dismiss"
-                ? trial
-                  ? "Checking your autopay…"
-                  : "Checking your payment…"
-                : trial
-                  ? "Starting your free trial…"
-                  : "Confirming your payment…"
-            }
+            label={phase.after === "dismiss" ? "Checking" : "Confirming"}
+            title={phase.after === "dismiss" ? "Checking your payment…" : "Confirming your payment…"}
           >
             <p>This usually takes a few seconds. Please keep this page open.</p>
           </StatusPanel>
@@ -778,13 +681,13 @@ function CheckoutPageInner() {
       );
 
     case "success": {
-      const firstCharge = formatDate(phase.trialEnd);
+      const startsOn = formatDate(phase.startsAt);
       return (
         <CheckoutColumn>
           <StatusPanel
             tone="success"
-            label={phase.trial ? "Trial started" : "Subscribed"}
-            title={phase.trial ? "Your free trial has started." : `Your ${planName} plan is active.`}
+            label="Paid"
+            title={startsOn ? `Your ${planName} plan is renewed.` : `Your ${planName} plan is active.`}
             actions={
               <PanelAction primary onClick={() => window.location.assign(APP_URL)}>
                 Go to Socrate
@@ -795,53 +698,36 @@ function CheckoutPageInner() {
                 <div className="flex justify-between gap-4">
                   <dt>Plan</dt>
                   <dd className="text-ink">
-                    Socrate {planName}
-                    {cycle ? `, ${cycle}` : ""}
+                    Socrate {planName}, 1 {period}
                   </dd>
                 </div>
-                {phase.trial && firstCharge ? (
+                {total ? (
                   <div className="flex justify-between gap-4">
-                    <dt>First charge</dt>
-                    <dd className="text-ink">{firstCharge}</dd>
+                    <dt>Paid</dt>
+                    <dd className="tabular-nums text-ink">{total}</dd>
                   </div>
                 ) : null}
-                {price ? (
+                {startsOn ? (
                   <div className="flex justify-between gap-4">
-                    <dt>{phase.trial ? "Then" : "Billed"}</dt>
-                    <dd className="tabular-nums text-ink">
-                      {price}/{period}
-                    </dd>
+                    <dt>Starts</dt>
+                    <dd className="text-ink">{startsOn}</dd>
                   </div>
                 ) : null}
-                {phase.coupon ? (
+                {appliedCoupon ? (
                   <div className="flex justify-between gap-4">
                     <dt>Coupon</dt>
-                    <dd className="text-ink">{phase.coupon}</dd>
+                    <dd className="text-ink">{appliedCoupon.label}</dd>
                   </div>
                 ) : null}
               </dl>
             }
           >
-            {phase.trial ? (
-              <>
-                <p>Everything in Socrate {planName} is ready to use, free for {trialDays} days.</p>
-                <p>
-                  {firstCharge
-                    ? `Your first charge${price ? ` of ${price}` : ""} is on ${firstCharge}, then every ${period} until you cancel.`
-                    : `Your first charge is when the trial ends, then every ${period} until you cancel.`}{" "}
-                  Cancel before then and you won&apos;t be charged.
-                </p>
-                {phase.coupon ? <p>Your coupon discount is taken off when you&apos;re charged.</p> : null}
-              </>
-            ) : (
-              <>
-                <p>Thanks for subscribing. Everything in Socrate {planName} is ready to use.</p>
-                <p>
-                  It renews every {period} until you cancel. Changed your mind? Cancel within 48 hours from Settings →
-                  Plan &amp; billing in the app for a full refund.
-                </p>
-              </>
-            )}
+            <p>
+              {startsOn
+                ? `Thanks for renewing. Your new ${period} of Socrate ${planName} starts on ${startsOn}, when your current one ends.`
+                : `Thanks for your payment. Everything in Socrate ${planName} is ready to use.`}
+            </p>
+            <p>This was a one-time payment: nothing renews automatically. Renew from the pricing page when your plan is near its end.</p>
           </StatusPanel>
         </CheckoutColumn>
       );
@@ -852,11 +738,11 @@ function CheckoutPageInner() {
         <CheckoutColumn>
           <StatusPanel
             tone="error"
-            label={trial ? "Autopay not set up" : "Payment failed"}
-            title={trial ? "We couldn't set up your autopay." : "Your payment couldn't be completed."}
+            label="Payment failed"
+            title="Your payment couldn't be completed."
             actions={
               <>
-                <PanelAction primary onClick={startTrial}>
+                <PanelAction primary onClick={pay}>
                   Try again
                 </PanelAction>
                 {back}
@@ -865,7 +751,7 @@ function CheckoutPageInner() {
             footnote={<SupportLine>If any amount was debited, it will be refunded automatically. Questions? Email</SupportLine>}
           >
             <p className="text-ink">{failureMessage(phase.reason)}</p>
-            <p>{trial ? "Your trial hasn't started, and your plan hasn't changed." : "Your plan hasn't changed."}</p>
+            <p>Your plan hasn&apos;t changed.</p>
           </StatusPanel>
         </CheckoutColumn>
       );
@@ -875,11 +761,11 @@ function CheckoutPageInner() {
         <CheckoutColumn>
           <StatusPanel
             tone="neutral"
-            label={trial ? "Trial not started" : "Payment cancelled"}
-            title={trial ? "Your trial hasn't started" : "Payment cancelled"}
+            label="Payment cancelled"
+            title="Payment cancelled"
             actions={
               <>
-                <PanelAction primary onClick={startTrial}>
+                <PanelAction primary onClick={pay}>
                   Try again
                 </PanelAction>
                 {back}
@@ -887,8 +773,8 @@ function CheckoutPageInner() {
             }
           >
             <p>
-              The payment window was closed before {trial ? "autopay was set up" : "the payment was completed"}. You
-              haven&apos;t been charged, and your plan hasn&apos;t changed.
+              The payment window was closed before the payment was completed. You haven&apos;t been charged, and your plan
+              hasn&apos;t changed.
             </p>
           </StatusPanel>
         </CheckoutColumn>
@@ -900,27 +786,25 @@ function CheckoutPageInner() {
           <StatusPanel
             tone="waiting"
             label="Confirming"
-            title={trial ? "We're still confirming your autopay." : "We're still confirming your payment."}
+            title="We're still confirming your payment."
             actions={
               <>
                 <PanelAction
                   primary
-                  onClick={() =>
-                    subscriptionId.current && settle(subscriptionId.current, phase.unverified ? "unverified" : "payment")
-                  }
+                  onClick={() => orderId.current && settle(orderId.current, phase.unverified ? "unverified" : "payment")}
                 >
                   Check status
                 </PanelAction>
                 {back}
               </>
             }
-            footnote={<SupportLine>Set up autopay, but still not on {planName} after 30 minutes? Email</SupportLine>}
+            footnote={<SupportLine>Paid, but still not on {planName} after 30 minutes? Email</SupportLine>}
           >
             <p>
-              Some payment methods — especially UPI Autopay — take a few minutes to confirm. Your{" "}
-              {trial ? "free trial starts" : "plan starts"} as soon as it&apos;s confirmed, even if you leave this page.
+              Some payment methods — especially UPI — take a few minutes to confirm. Your plan starts as soon as it&apos;s
+              confirmed, even if you leave this page.
             </p>
-            <p>Please don&apos;t {trial ? "start another trial" : "pay again"} in the meantime.</p>
+            <p>Please don&apos;t pay again in the meantime.</p>
           </StatusPanel>
         </CheckoutColumn>
       );
@@ -939,7 +823,7 @@ function CheckoutPageInner() {
             }
           >
             <p>Your session ended, so we couldn&apos;t finish here.</p>
-            <p>If you set up autopay, your trial is safe — sign in and we&apos;ll show you where it stands.</p>
+            <p>If you paid, your payment is safe — sign in and we&apos;ll show you where it stands.</p>
           </StatusPanel>
         </CheckoutColumn>
       );
@@ -949,7 +833,7 @@ function CheckoutPageInner() {
       break;
   }
 
-  if (!summary || !selected || !cycle || loadedAt === null) {
+  if (!summary || !pkg || !breakdown) {
     return (
       <CheckoutColumn wide>
         <div className="flex min-h-[50vh] items-center justify-center text-small text-ink-soft" role="status">
@@ -961,14 +845,20 @@ function CheckoutPageInner() {
   }
 
   const busy = phase.kind === "starting" || phase.kind === "open";
-  const recurring = formatAmount(selected.amount, selected.currency);
-  const firstChargeOn = formatDate(new Date(loadedAt + trialDays * DAY_MS));
-  const tagline = planTagline(selected.name, selected.description);
-  // Feature limits run per the plan's own period, whatever the billing cycle.
-  const featurePeriod = periodLabel(currentPlan?.durationDays ?? 30);
-  const features = (currentPlan?.planFeatures ?? [])
-    .filter((f) => f.enabled)
-    .map((f) => `${f.limit} ${f.featureKey.replace(/_/g, " ")} / ${featurePeriod}`);
+  const price = formatAmount(summary.breakdown.baseAmount, summary.breakdown.currency);
+  const discount = breakdown.discountAmount ?? 0;
+  const tagline = planTagline(pkg.name, pkg.description);
+  const currencies = pkg.prices ?? [];
+  const purchase = summary.purchase;
+  const startsOn = purchase?.kind === "renew" ? formatDate(purchase.startsAt) : null;
+  // Feature limits run per the package's own period.
+  const featurePeriod = listed ? intervalLabel(listed.billingInterval, listed.billingIntervalCount ?? 1, listed.durationDays) : periodLabel(pkg.durationDays);
+  const features = [
+    ...(pkg.features ?? []),
+    ...(listed?.planFeatures ?? [])
+      .filter((f) => f.enabled && typeof f.limit === "number")
+      .map((f) => `${f.limit} ${f.featureKey.replace(/_/g, " ")} / ${featurePeriod}`),
+  ];
 
   return (
     <CheckoutColumn wide>
@@ -978,11 +868,9 @@ function CheckoutPageInner() {
         <div className="min-w-0">
           <MonoLabel className="text-ink-soft">Checkout</MonoLabel>
           <h1 className="mt-3 text-[clamp(2rem,5vw,2.875rem)] font-medium leading-[1.05] tracking-[-0.035em] text-ink text-balance">
-            {trial ? `Try ${selected.name} free for ${trialDays} days` : `Subscribe to ${selected.name}`}
+            {purchase?.kind === "renew" ? `Renew ${pkg.name}` : purchase?.kind === "upgrade" ? `Upgrade to ${pkg.name}` : `Get ${pkg.name}`}
           </h1>
-          {tagline ? (
-            <p className="mt-4 max-w-[30rem] text-lede text-ink-soft text-pretty">{tagline}</p>
-          ) : null}
+          {tagline ? <p className="mt-4 max-w-[30rem] text-lede text-ink-soft text-pretty">{tagline}</p> : null}
         </div>
 
         <section
@@ -991,26 +879,26 @@ function CheckoutPageInner() {
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="order-summary-title" className="text-title font-medium text-ink">
-              {selected.name}
+              {pkg.name}
             </h2>
-            {soldCycles.length > 1 && (
-              <div className="inline-flex rounded-lg border border-line-control p-0.5 text-xs" role="radiogroup" aria-label="Billing period">
-                {soldCycles.map((c) => {
-                  const active = c === cycle;
+            {currencies.length > 1 && (
+              <div className="inline-flex rounded-lg border border-line-control p-0.5 text-xs" role="radiogroup" aria-label="Currency">
+                {currencies.map((p) => {
+                  const active = p.currency === summary.breakdown.currency;
                   return (
                     <button
-                      key={c}
+                      key={p.currency}
                       type="button"
                       role="radio"
                       aria-checked={active}
                       disabled={busy}
-                      onClick={() => chooseCycle(c)}
+                      onClick={() => chooseCurrency(p.currency)}
                       className={cn(
-                        "min-h-9 rounded-md px-3 capitalize transition-colors",
+                        "min-h-9 rounded-md px-3 transition-colors",
                         active ? "bg-ink text-[#faf9f6]" : "text-ink-soft hover:text-ink",
                       )}
                     >
-                      {c}
+                      {p.currency}
                     </button>
                   );
                 })}
@@ -1018,54 +906,40 @@ function CheckoutPageInner() {
             )}
           </div>
           <p className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">
-              {recurring}
-            </span>
-            <span className="text-small text-ink-soft">/{period}{trial ? " after your trial" : ""}</span>
+            <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">{price}</span>
+            <span className="text-small text-ink-soft">/{period}</span>
           </p>
 
           <dl className="mt-6 flex flex-col gap-3 border-t border-line pt-5 text-[14.5px]">
-            {trial ? (
-              <>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-soft">Free trial</dt>
-                  <dd className="text-ink">{trialDays} days</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-soft">Then, from {firstChargeOn ?? "the end of your trial"}</dt>
-                  <dd className="shrink-0 tabular-nums text-ink">
-                    {recurring}/{period}
-                  </dd>
-                </div>
-              </>
-            ) : (
+            <div className="flex justify-between gap-4">
+              <dt className="text-ink-soft">{pkg.name}, 1 {period}</dt>
+              <dd className="shrink-0 tabular-nums text-ink">{price}</dd>
+            </div>
+            {discount > 0 && appliedCoupon ? (
               <div className="flex justify-between gap-4">
-                <dt className="text-ink-soft">Billed {cycle}</dt>
-                <dd className="shrink-0 tabular-nums text-ink">
-                  {recurring}/{period}
-                </dd>
+                <dt className="text-ink-soft">{appliedCoupon.label}</dt>
+                <dd className="shrink-0 tabular-nums text-ink">−{formatAmount(discount, breakdown.currency)}</dd>
               </div>
-            )}
+            ) : null}
+            <div className="flex justify-between gap-4">
+              <dt className="text-ink-soft">Starts</dt>
+              <dd className="text-ink">{startsOn ? `${startsOn}, when your plan ends` : "Today"}</dd>
+            </div>
           </dl>
 
           <div className="mt-5 flex items-baseline justify-between gap-4 border-t border-line pt-5">
             <span className="font-medium text-ink">Due today</span>
-            <span className="text-[1.375rem] font-medium tracking-[-0.02em] text-ink tabular-nums">
-              {trial ? formatAmount(0, selected.currency) : recurring}
-            </span>
+            <span className="text-[1.375rem] font-medium tracking-[-0.02em] text-ink tabular-nums">{total}</span>
           </div>
-          {!trial && appliedCoupon ? (
+          {breakdown.gstAmount > 0 ? (
             <p className="mt-1.5 text-right text-[13px] text-ink-muted">
-              Before your {appliedCoupon.label} — Razorpay shows the final amount
+              Includes {breakdown.gstPercent}% GST ({formatAmount(breakdown.gstAmount, breakdown.currency)})
             </p>
           ) : null}
-          <p className="mt-1.5 text-right text-[13px] text-ink-muted">Renews automatically · Cancel anytime</p>
+          <p className="mt-1.5 text-right text-[13px] text-ink-muted">One-time payment · Doesn&apos;t renew automatically</p>
 
           <div className="mt-5 border-t border-line pt-4">
             <CouponField coupon={coupon} disabled={busy} />
-            {appliedCoupon && trial ? (
-              <p className="mt-2 text-[13px] leading-[1.5] text-ink-muted">Your discount is taken off when you&apos;re charged.</p>
-            ) : null}
           </div>
 
           {phase.kind === "ready" && phase.notice ? (
@@ -1078,7 +952,7 @@ function CheckoutPageInner() {
           ) : null}
 
           <Button
-            onClick={startTrial}
+            onClick={pay}
             disabled={busy || couponChecking}
             aria-busy={busy || undefined}
             className="mt-6 h-12 w-full rounded-lg text-[15px] tracking-[-0.008em]"
@@ -1086,14 +960,10 @@ function CheckoutPageInner() {
             {busy ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden />
-                {phase.kind === "open" ? (trial ? "Waiting for autopay…" : "Waiting for payment…") : "Starting secure checkout…"}
+                {phase.kind === "open" ? "Waiting for payment…" : "Starting secure checkout…"}
               </>
-            ) : trial ? (
-              "Start free trial"
-            ) : appliedCoupon ? (
-              "Continue to payment"
             ) : (
-              `Pay ${recurring}`
+              `Pay ${total}`
             )}
           </Button>
 
@@ -1105,13 +975,10 @@ function CheckoutPageInner() {
         <div className="min-w-0 lg:col-start-1 lg:row-start-2">
           {features.length > 0 ? (
             <>
-              <MonoLabel className="text-ink-soft">Included in {selected.name}</MonoLabel>
+              <MonoLabel className="text-ink-soft">Included in {pkg.name}</MonoLabel>
               <ul className="mt-4 flex flex-col gap-3">
                 {features.map((feature) => (
-                  <li
-                    key={feature}
-                    className="flex gap-2.5 text-small text-[#3f3b34] before:text-ink before:content-['·']"
-                  >
+                  <li key={feature} className="flex gap-2.5 text-small text-[#3f3b34] before:text-ink before:content-['·']">
                     {feature}
                   </li>
                 ))}
@@ -1119,21 +986,9 @@ function CheckoutPageInner() {
             </>
           ) : null}
           <p className={cn("max-w-[30rem] text-[14px] leading-[1.65] text-ink-muted", features.length > 0 && "mt-8 border-t border-line pt-5")}>
-            {trial ? (
-              <>
-                Free for {trialDays} days, then {recurring} every {period} until you cancel — your plan renews
-                automatically. Cancel anytime{firstChargeOn ? ` before ${firstChargeOn}` : " during your trial"} and you
-                won&apos;t be charged. To set up autopay your bank may place a small verification charge, which is
-                refunded. By starting your trial you agree to our{" "}
-              </>
-            ) : (
-              <>
-                {recurring} today, then every {period} until you cancel — your plan renews automatically. Cancel within
-                48 hours of this payment for a full refund; after that, cancelling keeps {selected.name} until the end of
-                the period you&apos;ve paid for. You&apos;ve already had the free trial on this account. By subscribing
-                you agree to our{" "}
-              </>
-            )}
+            {total} today for one {period} of {pkg.name}
+            {purchase?.kind === "upgrade" ? ", replacing your current plan from today" : ""}. This is a one-time payment:
+            nothing is charged again unless you renew. By paying you agree to our{" "}
             <Link href="/terms" className="underline decoration-[#d4cfc4] underline-offset-[3px] hover:text-ink">
               Terms
             </Link>{" "}
