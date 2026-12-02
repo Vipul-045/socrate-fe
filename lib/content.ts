@@ -1,7 +1,18 @@
 /**
  * Single source of truth for site copy.
- * Pages stay layout-only; edit wording here.
+ * Pages stay layout-only; edit wording here. Facts — prices, plan limits,
+ * contact details — come from site.config.ts (plans through lib/plans.ts).
  */
+
+import { SITE } from "@/site.config";
+import {
+  allowanceSentence,
+  freePlan,
+  freeTierNote,
+  paidPlans,
+  priceForPeriod,
+  type SitePlan,
+} from "@/lib/plans";
 
 export const NAV_LINKS = [
   { label: "Features", href: "/features" },
@@ -22,14 +33,30 @@ export const FOOTER_LINKS = [
   { label: "Terms & Conditions", href: "/terms" },
 ] as const;
 
-export const FREE_TIER_NOTE =
-  "Free to start · 3 PDFs every month · No card required";
+/**
+ * For client components, which can't read the live plans: built from the
+ * configured fallback. Server components use freeTierNote(plans) instead.
+ */
+export const FREE_TIER_NOTE = freeTierNote(
+  SITE.fallbackPlans.filter((plan) => SITE.publicPlanIds.includes(plan.id)),
+);
 
 export const STATS = [
   { value: "10K+", label: "PDFs analyzed" },
   { value: "500K+", label: "Notes generated" },
   { value: "3", label: "Free PDFs a month" },
 ] as const;
+
+/**
+ * The homepage headline. The full sentence ("The study platform for college
+ * students: learn from your PDFs, make notes, practise and revise for
+ * exams.") is too long for the display size, so it's split: the headline
+ * keeps "study platform" and "PDFs", the softer line under it finishes it.
+ */
+export const HERO_HEADLINE = "The study platform for college students: learn from your PDFs.";
+export const HERO_TAGLINE = "Make notes, practise and revise for exams.";
+export const HERO_SUBHEAD =
+  "Upload your lecture notes or textbook PDFs. Ask questions and get answers that cite the page, practise with quizzes and flashcards, and revise from notes you can export. Free to start.";
 
 export const STUDY_PILLARS_HEADING = "One upload, three ways to study";
 
@@ -50,8 +77,8 @@ export const STUDY_PILLARS = [
 
 export const VALUE_PROPS = [
   {
-    title: "3 PDFs / month",
-    description: "Start free, no card required",
+    title: "Free to start",
+    description: "No card required",
   },
   {
     title: "Instant AI insights",
@@ -165,7 +192,7 @@ export const FEATURES: readonly Feature[] = [
       "That page-by-page map is what makes the rest of the platform trustworthy: every explanation, quiz question and note can point back to the exact place it came from. PDF is supported today; DOCX, PPTX and EPUB support is in progress.",
     ],
     howTo:
-      "Upload one file per topic, chapter or lecture so each study session stays focused. The free plan includes 3 PDFs a month with no card required; Pro removes the limit for a full course load.",
+      "Upload one file per topic, chapter or lecture so each study session stays focused, and generate quizzes, flashcards and practice exams from each one. The free plan needs no card; see the pricing page for what each plan includes.",
     problem:
       "Study material ends up scattered across slides, handouts and textbooks. Keeping it in one place means you search, ask and revise from the same source instead of juggling tabs and folders.",
     useCases: [
@@ -278,66 +305,125 @@ export type FaqItem = {
   featured?: boolean;
 };
 
-export const FAQS: readonly FaqItem[] = [
-  {
-    q: "What file types are supported?",
-    a: "Currently we support PDF files of any size. Support for DOCX, PPTX and EPUB is in progress.",
-    featured: true,
-  },
-  {
-    q: "How accurate is the AI?",
-    a: "Socrate answers only from the document you uploaded and cites the section it drew from, so you can check any claim against the source rather than taking it on trust.",
-    featured: true,
-  },
-  {
-    q: "Can I use it on mobile?",
-    a: "Yes. Socrate works on phones and tablets in the browser. A native app is coming.",
-  },
-  {
-    q: "Is my data private?",
-    a: "Your documents are encrypted in transit and at rest, and are never used to train models. You can delete any file from your dashboard at any time.",
-    featured: true,
-  },
-  {
-    q: "How does paying for Pro work?",
-    a: "You pay once for a month or a year of Pro, at the price shown at checkout. Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Nothing is charged again unless you choose to renew.",
-  },
-  {
-    q: "Does Pro renew automatically?",
-    a: "No. Each payment covers one period, and nothing renews by itself. In the last 7 days of your plan you can renew from the pricing page; the new period starts when the current one ends, so you don't lose any days. If you started a recurring subscription earlier, it keeps renewing until you cancel it.",
-  },
-  {
-    q: "Can I upgrade or cancel?",
-    a: "Upgrading to a higher plan takes effect straight away. There's nothing to cancel on a one-time payment — your plan simply ends at the end of the period you paid for. Recurring subscriptions started earlier can be cancelled from Settings → Plan & billing and stay active until the end of the paid period.",
-  },
-  {
-    q: "What if a payment fails?",
-    a: "Nothing is charged and your plan doesn't change — just try again at checkout, with the same method or another one. If money left your account for a payment that didn't go through, it's refunded automatically.",
-  },
-  {
-    q: "How do I use a coupon code?",
-    a: "At checkout, choose \"Have a coupon code?\" and enter it before you pay. You'll see the discounted price before you pay, and the discount applies to that payment.",
-  },
-  {
-    q: "What's the note download format?",
-    a: "Notes download as formatted PDFs. Markdown and DOCX export are on the way.",
-  },
-  {
-    q: "How many PDFs can I upload?",
-    a: "Free gives you 3 PDFs a month. Pro and Max include unlimited uploads.",
-    featured: true,
-  },
-  {
-    q: "Do you offer student discounts?",
-    a: "Yes. Students with a valid .edu address get 30% off Pro — email us from that address to apply.",
-  },
-];
+/** "Week (₹99 for 7 days) and Pro (₹399 for 30 days)" */
+function paidPlansPhrase(plans: SitePlan[]): string {
+  const parts = paidPlans(plans).map((plan) => `${plan.name} (${priceForPeriod(plan)})`);
+  if (parts.length <= 1) return parts.join("");
+  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+}
+
+/**
+ * The full FAQ, as shown on /faq and marked up there as FAQPage. Answers
+ * that state a price or a limit are built from the plans the page read
+ * (lib/plans.ts), so they can't drift from /pricing.
+ */
+export function getFaqs(plans: SitePlan[]): FaqItem[] {
+  const free = freePlan(plans);
+  const paid = paidPlansPhrase(plans);
+
+  return [
+    {
+      q: "What file types are supported?",
+      a: `Currently we support ${SITE.supportedUploads.now.join(", ")} files of any size. Support for ${SITE.supportedUploads.inProgress.join(", ")} is in progress.`,
+      featured: true,
+    },
+    {
+      q: "How accurate is the AI?",
+      a: "Socrate answers only from the document you uploaded and cites the section it drew from, so you can check any claim against the source rather than taking it on trust.",
+      featured: true,
+    },
+    {
+      q: "Can I use it on mobile?",
+      a: "Yes. Socrate works on phones and tablets in the browser. A native app is coming.",
+    },
+    {
+      q: "Is my data private?",
+      a: PRIVACY_CLAIM,
+      featured: true,
+    },
+    ...(free
+      ? [
+          {
+            q: "What does the Free plan include?",
+            a: `Free includes ${allowanceSentence(free)}, with no card required.${paid ? ` ${paid} raise those limits.` : ""}`,
+            featured: true,
+          },
+        ]
+      : []),
+    {
+      q: "How does paying for a plan work?",
+      a: `You pay once for one period of a plan${paid ? `: ${paid}` : ""}. Prices include taxes. Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Nothing is charged again unless you choose to renew.`,
+    },
+    {
+      q: "Do plans renew automatically?",
+      a: "No. Each payment covers one period, and nothing renews by itself. In the last 7 days of your plan you can renew from the pricing page; the new period starts when the current one ends, so you don't lose any days. If you started a recurring subscription earlier, it keeps renewing until you cancel it.",
+    },
+    {
+      q: "Can I upgrade or cancel?",
+      a: "Upgrading to a higher plan takes effect straight away. There's nothing to cancel on a one-time payment — your plan simply ends at the end of the period you paid for. Recurring subscriptions started earlier can be cancelled from Settings → Plan & billing and stay active until the end of the paid period.",
+    },
+    {
+      q: "What if a payment fails?",
+      a: "Nothing is charged and your plan doesn't change — just try again at checkout, with the same method or another one. If money left your account for a payment that didn't go through, it's refunded automatically.",
+    },
+    {
+      q: "How do I use a coupon code?",
+      a: COUPON_ANSWER,
+    },
+    {
+      q: "What's the note download format?",
+      a: "Notes download as formatted PDFs. Markdown and DOCX export are on the way.",
+    },
+    {
+      q: "Do you offer student discounts?",
+      a: STUDENT_DISCOUNT_ANSWER,
+    },
+  ];
+}
+
+/**
+ * The questions on /pricing (marked up there as FAQPage). Where a question
+ * also appears on /faq, the answer is the same text.
+ */
+export function getPricingFaqs(plans: SitePlan[]): FaqItem[] {
+  const free = freePlan(plans);
+  const all = getFaqs(plans);
+  const answer = (q: string) => all.find((faq) => faq.q === q)?.a ?? "";
+
+  return [
+    ...(free
+      ? [
+          {
+            q: "Is there a free plan?",
+            a: `Yes. Free includes ${allowanceSentence(free)}, with no card required.`,
+          },
+        ]
+      : []),
+    { q: "Do plans renew automatically?", a: answer("Do plans renew automatically?") },
+    {
+      q: "Which payment methods can I use?",
+      a: "Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Prices are in INR and include taxes.",
+    },
+    { q: "Do you offer student discounts?", a: STUDENT_DISCOUNT_ANSWER },
+    { q: "How do I use a coupon code?", a: COUPON_ANSWER },
+  ];
+}
+
+/** Word for word wherever the site talks about privacy (FAQ, /about, llms.txt). */
+export const PRIVACY_CLAIM =
+  "Your documents are encrypted in transit and at rest, and are never used to train models. You can delete any file from your dashboard at any time.";
+
+export const COUPON_ANSWER =
+  "At checkout, choose \"Have a coupon code?\" and enter it before you pay. You'll see the discounted price before you pay, and the discount applies to that payment.";
+
+export const STUDENT_DISCOUNT_ANSWER =
+  "There's no separate student discount at the moment. Socrate is priced for students, you can start on the Free plan with no card, and if you have a coupon code you can apply it at checkout.";
 
 export const CONTACT_CHANNELS = [
   {
     label: "Email",
-    value: "socratedotin@gmail.com",
-    href: "mailto:socratedotin@gmail.com",
+    value: SITE.supportEmail ?? "",
+    href: `mailto:${SITE.supportEmail}`,
     description:
       "Account help, billing, uploads that won't process, and data export or deletion.",
   },

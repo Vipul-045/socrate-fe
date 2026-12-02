@@ -80,7 +80,9 @@ function reportDrift(plans: SitePlan[]) {
         differences.push(`${live.name}.${field}: API ${JSON.stringify(live[field])}, config ${JSON.stringify(configured[field])}`);
       }
     }
-    if (JSON.stringify(live.limits) !== JSON.stringify(configured.limits)) {
+    // Key order differs between the API and config; compare in one order.
+    const limits = (plan: SitePlan) => JSON.stringify(LIMIT_KEYS.map((key) => plan.limits[key] ?? null));
+    if (limits(live) !== limits(configured)) {
       differences.push(`${live.name}.limits: API ${JSON.stringify(live.limits)}, config ${JSON.stringify(configured.limits)}`);
     }
   }

@@ -133,7 +133,7 @@ export const SITE = {
 
   /** One line under each plan's name, by plan name (lower case). */
   planTaglines: {
-    free: "Try every study tool on your own PDFs. No card required.",
+    free: "Try every study tool on your own PDFs.",
     week: "A short, intensive pass for exam week.",
     pro: "For a full course load, 30 days at a time.",
   } as Record<string, string>,

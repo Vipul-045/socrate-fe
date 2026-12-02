@@ -14,7 +14,7 @@ type Action = { label: string; href: string };
  */
 export function CtaBand({
   title = "Start with your next document.",
-  note = "Free to start. Cancel anytime.",
+  note = "Free to start. No card required.",
   action = { label: "Get Started Free", href: "/login" },
   variant = "split",
   lede,
