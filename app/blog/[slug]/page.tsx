@@ -22,7 +22,11 @@ export async function generateMetadata({ params }: { params: Params }) {
     title: post.title,
     description: post.excerpt,
     path: `/blog/${post.slug}`,
-    article: { publishedTime: post.date, section: post.category },
+    article: {
+      publishedTime: post.date,
+      modifiedTime: post.updated ?? post.date,
+      section: post.category,
+    },
   });
 }
 

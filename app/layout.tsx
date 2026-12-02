@@ -7,6 +7,7 @@ import { Space_Grotesk, Crimson_Text } from "next/font/google";
 import DodoProvider from "../components/provider/dodo-provider";
 import { UserProvider } from "@/components/provider/authoprovider";
 import { MotionProvider } from "@/components/motion/motion-provider";
+import { JsonLd } from "@/components/site/json-ld";
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_TITLE,
@@ -14,6 +15,7 @@ import {
   SITE_NAME,
   SITE_URL,
   TITLE_TEMPLATE,
+  siteJsonLd,
 } from "@/lib/seo";
 
 const spaceGrotesk = Space_Grotesk({
@@ -79,6 +81,9 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${crimsonText.variable}`}
     >
       <body>
+        {/* The one Organization and WebSite node on every page; page-level
+            structured data refers to them by @id (lib/seo.ts). */}
+        <JsonLd data={siteJsonLd()} />
         {/* Scroll reveals render hidden until JavaScript plays them in; without
             it, show everything where it belongs. */}
         <noscript>

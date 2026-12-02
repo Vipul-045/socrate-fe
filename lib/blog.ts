@@ -19,6 +19,8 @@ export type Post = {
   slug: string;
   title: string;
   date: string; // ISO — formatted at render time
+  /** ISO, when a post is revised after publishing. dateModified falls back to `date`. */
+  updated?: string;
   readingMinutes: number;
   category: string;
   excerpt: string;
