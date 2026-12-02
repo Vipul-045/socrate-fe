@@ -38,7 +38,7 @@ export function Hero({
             Built so nothing goes over your head
           </MonoLabel>
 
-          <h1 className="mt-[clamp(1.5rem,3vw,2.125rem)] animate-rise-in text-display text-balance [--rise-delay:60ms]">
+          <h1 className="mt-[clamp(1.5rem,3vw,2.125rem)] animate-rise-in-solid text-display text-balance [--rise-delay:60ms]">
             {HERO_HEADLINE}
           </h1>
 

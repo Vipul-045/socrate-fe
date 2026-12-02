@@ -110,7 +110,8 @@ html {
     scroll-behavior: auto;
   }
   /* Entrances are decoration: show the content where it ends up. */
-  .animate-rise-in {
+  .animate-rise-in,
+  .animate-rise-in-solid {
     animation: none !important;
   }
   *,

@@ -154,9 +154,17 @@ const config: Config = {
           from: { opacity: "0", transform: "translateY(16px)" },
           to: { opacity: "1", transform: "none" },
         },
+        // The same rise without the fade, for a page's headline. It's
+        // usually the largest thing on screen, and an element that starts
+        // at opacity 0 doesn't count as painted (LCP) until it fades in.
+        "rise-in-solid": {
+          from: { transform: "translateY(16px)" },
+          to: { transform: "none" },
+        },
       },
       animation: {
         "rise-in": "rise-in 0.6s cubic-bezier(.2,.7,.3,1) var(--rise-delay, 0ms) both",
+        "rise-in-solid": "rise-in-solid 0.6s cubic-bezier(.2,.7,.3,1) var(--rise-delay, 0ms) both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.6s ease-out forwards",

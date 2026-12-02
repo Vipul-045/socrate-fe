@@ -6,7 +6,6 @@
 // signed in; those hydrate over the server-rendered plans (pricing-client.tsx).
 
 import { Container, MonoLabel, PageHeader, Section } from "@/components/site/primitives";
-import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import {
   allowanceSentence,
   formatINR,
@@ -52,7 +51,7 @@ function Column({ plan }: { plan: SitePlan }) {
   const period = periodText(plan.durationDays);
 
   return (
-    <RevealItem
+    <div
       className={cn(
         "flex flex-col border-b border-line-strong px-0 py-[clamp(1.875rem,3.5vw,2.625rem)] md:grid md:grid-cols-2 md:gap-x-10 lg:flex lg:border-b-0 lg:px-[clamp(1.5rem,2.6vw,2.25rem)]",
         // The last plan hands its bottom rule to the notes underneath, so
@@ -80,7 +79,7 @@ function Column({ plan }: { plan: SitePlan }) {
           strong={plan.popular}
         />
       </div>
-    </RevealItem>
+    </div>
   );
 }
 
@@ -100,16 +99,18 @@ export function Pricing({ plans }: { plans: SitePlan[] }) {
           }
         />
 
-        <RevealGroup
+        {/* Above the fold, so no scroll reveal: those wait for JavaScript
+            and would hold back the page's largest paint. CSS rises it in. */}
+        <div
           className={cn(
-            "grid border-t border-line-strong",
+            "grid animate-rise-in border-t border-line-strong [--rise-delay:180ms]",
             plans.length >= 3 ? "lg:grid-cols-3" : "lg:grid-cols-2",
           )}
         >
           {plans.map((plan) => (
             <Column key={plan.id} plan={plan} />
           ))}
-        </RevealGroup>
+        </div>
 
         <ul className="mt-[clamp(1.75rem,3vw,2.25rem)] flex flex-col gap-1.5 border-t border-[#eae6de] pt-5 text-xs leading-relaxed text-ink-muted">
           {SITE.pricingNotes.map((note) => (
