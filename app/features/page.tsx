@@ -10,6 +10,7 @@ import {
   Section,
   TextLink,
 } from "@/components/site/primitives";
+import { LANDING_PAGES } from "@/lib/landing-pages";
 import { allowanceSentence, freePlan, getPublicPlans } from "@/lib/plans";
 import { pageMetadata } from "@/lib/seo";
 
@@ -78,6 +79,29 @@ export default async function FeaturesPage() {
                 <TextLink href="/pricing">compare plans and pricing</TextLink>{" "}
                 when you need more.
               </p>
+            </Reveal>
+          </div>
+        </Container>
+      </Section>
+
+      <Section rule id="study-tools" aria-labelledby="study-tools-title" className="scroll-mt-20">
+        <Container>
+          <div className="grid gap-[clamp(1.75rem,5vw,4.5rem)] lg:grid-cols-12">
+            <Reveal className="lg:col-span-5">
+              <h2 id="study-tools-title" className="text-h2 text-balance">
+                Study tools and comparisons
+              </h2>
+            </Reveal>
+            <Reveal delay={0.1} className="lg:col-span-6 lg:col-start-7">
+              <ul className="border-t border-line-strong">
+                {LANDING_PAGES.map((page) => (
+                  <li key={page.slug} className="border-b border-line-strong py-4">
+                    <TextLink href={`/${page.slug}`} className="text-base font-medium">
+                      {page.h1}
+                    </TextLink>
+                  </li>
+                ))}
+              </ul>
             </Reveal>
           </div>
         </Container>

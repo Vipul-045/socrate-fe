@@ -306,7 +306,7 @@ export type FaqItem = {
 };
 
 /** "Week (₹99 for 7 days) and Pro (₹399 for 30 days)" */
-function paidPlansPhrase(plans: SitePlan[]): string {
+export function paidPlansPhrase(plans: SitePlan[]): string {
   const parts = paidPlans(plans).map((plan) => `${plan.name} (${priceForPeriod(plan)})`);
   if (parts.length <= 1) return parts.join("");
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
