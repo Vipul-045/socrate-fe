@@ -7,16 +7,24 @@ import { Container, MonoLabel } from "@/components/site/primitives";
 import { HeroScrollFade } from "@/components/motion/hero-scroll-fade";
 import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import {
-  FREE_TIER_NOTE,
+  HERO_HEADLINE,
+  HERO_SUBHEAD,
+  HERO_TAGLINE,
   STUDY_PILLARS,
   STUDY_PILLARS_HEADING,
 } from "@/lib/content";
-import { ENTITY_DESCRIPTION } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const heroButton = "h-[50px] rounded-lg px-[26px] text-[15px] tracking-[-0.008em]";
 
-export function Hero({ showStats = true }: { showStats?: boolean }) {
+export function Hero({
+  freeNote,
+  showStats = true,
+}: {
+  /** "Free to start · … · No card required", from the plans (lib/plans.ts). */
+  freeNote: string;
+  showStats?: boolean;
+}) {
   return (
     <section
       id="top"
@@ -31,21 +39,22 @@ export function Hero({ showStats = true }: { showStats?: boolean }) {
           </MonoLabel>
 
           <h1 className="mt-[clamp(1.5rem,3vw,2.125rem)] animate-rise-in text-display text-balance [--rise-delay:60ms]">
-            Everything you need to study, in one place.
+            {HERO_HEADLINE}
           </h1>
 
-          {/* The tagline, kept as the softer second line under the headline. */}
+          {/* The softer second line: together with the headline it reads as
+              one sentence about what the platform is for. */}
           <p className="mt-[clamp(0.875rem,1.8vw,1.25rem)] animate-rise-in text-[clamp(1.375rem,min(0.6rem+3vw,0.7rem+4.5vh),2.25rem)] font-medium leading-[1.12] tracking-[-0.032em] text-balance text-ink-soft [--rise-delay:120ms]">
-            Drop your notes. Walk out knowing everything.
+            {HERO_TAGLINE}
           </p>
 
           <p className="mx-auto mt-[clamp(1.375rem,3vw,1.875rem)] max-w-[600px] animate-rise-in text-lede text-pretty text-ink-soft [--rise-delay:180ms]">
-            {ENTITY_DESCRIPTION}
+            {HERO_SUBHEAD}
           </p>
 
           <div className="mt-[clamp(1.875rem,4vw,2.5rem)] flex animate-rise-in flex-col items-stretch justify-center gap-2.5 [--rise-delay:240ms] sm:flex-row sm:items-center">
             <Button size="lg" className={heroButton} asChild>
-              <Link href="/login">
+              <Link href="/login?mode=signup">
                 Get Started Free
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
@@ -63,7 +72,7 @@ export function Hero({ showStats = true }: { showStats?: boolean }) {
           {/* Each clause stays whole, so a narrow screen breaks the line
               after a dot rather than mid-phrase. */}
           <p className="mt-[clamp(1.25rem,2.6vw,1.625rem)] animate-rise-in text-xs tracking-[0.01em] text-balance text-ink-faint [--rise-delay:300ms]">
-            {FREE_TIER_NOTE.split(" · ").map((part, i, parts) => (
+            {freeNote.split(" · ").map((part, i, parts) => (
               <Fragment key={part}>
                 {i > 0 ? " " : null}
                 <span className="whitespace-nowrap">

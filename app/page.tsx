@@ -8,7 +8,9 @@ import { LatestPosts } from "@/components/site/latest-posts";
 import { Faq } from "@/components/site/faq";
 import { CtaBand } from "@/components/site/cta-band";
 import { JsonLd } from "@/components/site/json-ld";
-import { FAQS } from "@/lib/content";
+import { WhatIsSocrate } from "@/components/site/what-is-socrate";
+import { getFaqs } from "@/lib/content";
+import { freeTierNote, getPublicPlans } from "@/lib/plans";
 import demoPoster from "@/public/videos/socrate-demo-poster.jpg";
 import {
   DEFAULT_DESCRIPTION,
@@ -23,28 +25,35 @@ export const metadata = pageMetadata({
   path: "/",
 });
 
-const FEATURED_FAQS = FAQS.filter((faq) => faq.featured);
+// The hero's free allowance, the FAQ and the offers read the plans.
+export const revalidate = 3600;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const { plans } = await getPublicPlans();
+  const featuredFaqs = getFaqs(plans).filter((faq) => faq.featured);
+
   return (
     <SiteShell>
-      <JsonLd data={homeJsonLd()} />
-      <Hero />
+      <JsonLd data={homeJsonLd(plans)} />
+      <Hero freeNote={freeTierNote(plans)} />
       <DemoVideo
         src="/videos/brag.mp4"
+        captions="/videos/brag.en.vtt"
         poster={demoPoster}
+        posterAlt="Opening frame of the Socrate product demo: pages of lecture notes on cellular respiration"
         duration={57.6}
       />
       <Showcase />
       <HowItWorks />
       <WhoItsFor />
       <LatestPosts />
-      <Faq items={FEATURED_FAQS} seeAll />
+      <WhatIsSocrate />
+      <Faq items={featuredFaqs} seeAll />
       <CtaBand
         variant="centered"
         lede="Upload a PDF and have your first explanation, quiz, and set of notes in minutes."
         secondary={{ label: "Compare plans and pricing", href: "/pricing" }}
-        note="Free to start · Cancel anytime"
+        note="Free to start · No card required"
       />
     </SiteShell>
   );

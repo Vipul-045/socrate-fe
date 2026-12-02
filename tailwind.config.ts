@@ -31,8 +31,10 @@ const config: Config = {
           DEFAULT: "#1a1815",
           hover: "#33302a",
           soft: "#6b665d",
-          muted: "#7d786e",
-          faint: "#938e83",
+          // Both clear 4.5:1 on paper (#f6f4f0): 4.9 and 4.6. Small text
+          // in either colour must stay readable, so neither may go lighter.
+          muted: "#6f6a60",
+          faint: "#736e64",
         },
         line: {
           DEFAULT: "#e6e2d9",

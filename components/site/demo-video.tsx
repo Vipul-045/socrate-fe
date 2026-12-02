@@ -64,11 +64,17 @@ const controlButton =
  */
 export function DemoVideo({
   src,
+  captions,
   poster,
+  posterAlt,
   duration: durationHint,
 }: {
   src: string;
+  /** English WebVTT captions for the film. */
+  captions: string;
   poster: StaticImageData;
+  /** What the poster frame shows. */
+  posterAlt: string;
   /** Length in seconds, for the poster label before the file's metadata loads. */
   duration: number;
 }) {
@@ -307,7 +313,10 @@ export function DemoVideo({
                 <video
                   ref={videoRef}
                   src={src}
-                  preload="none"
+                  // Only the header (duration, size) loads with the page;
+                  // the film itself waits for hover or play.
+                  preload="metadata"
+                  poster={poster.src}
                   playsInline
                   aria-label="Socrate product demo"
                   onPointerDown={(event) => {
@@ -343,7 +352,11 @@ export function DemoVideo({
                     "absolute inset-0 h-full w-full object-contain",
                     showControls ? "cursor-pointer" : "cursor-none",
                   )}
-                />
+                >
+                  {/* Not `default`: the cues repeat the title cards already in the
+                      picture, so showing them would print every line twice. */}
+                  <track kind="captions" src={captions} srcLang="en" label="English" />
+                </video>
 
                 <button
                   ref={posterRef}
@@ -358,7 +371,7 @@ export function DemoVideo({
                 >
                   <Image
                     src={poster}
-                    alt=""
+                    alt={posterAlt}
                     fill
                     placeholder="blur"
                     sizes="(min-width: 1160px) 1080px, (min-width: 640px) calc(100vw - 5rem), calc(100vw - 3.5rem)"
