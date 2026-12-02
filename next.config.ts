@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
 
+import { checkSiteConfig } from './site.config';
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -45,5 +47,10 @@ function checkAppUrl(phase: string) {
 
 export default function config(phase: string): NextConfig {
   checkAppUrl(phase);
+  // Missing facts the site states (a public plan without a price, …) fail
+  // a production build; in development they're only a warning.
+  if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_BUILD) {
+    checkSiteConfig(phase === PHASE_PRODUCTION_BUILD);
+  }
   return { ...nextConfig, env: { SOCRATE_APP_URL: process.env.SOCRATE_APP_URL } };
 }
