@@ -91,7 +91,7 @@ export const EXAM_PAGES: ExamPage[] = [
     label: "GATE revision from PDFs",
     title: "GATE Revision from Your Own PDFs — Socrate",
     description:
-      "Revise for GATE from your own notes and textbook PDFs: Socrate explains with page citations, writes practice questions by subject and builds revision notes.",
+      "Revise for GATE from your own notes and textbook PDFs: Socrate explains with page citations, writes practice questions by subject and makes revision notes.",
     h1: "GATE revision from your own PDFs",
     answer:
       "Socrate helps you revise for GATE from your own notes and textbook PDFs: ask questions with page citations, practise each subject, and revise from structured notes.",
