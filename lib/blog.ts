@@ -24,6 +24,8 @@ export type Post = {
   readingMinutes: number;
   category: string;
   excerpt: string;
+  /** Meta description, ≤ 155 characters; the excerpt is longer. */
+  description: string;
   body: Block[];
 };
 
@@ -36,6 +38,8 @@ export const POSTS: Post[] = [
     category: "Study methods",
     excerpt:
       "Highlighting feels like studying, but recognition isn't recall. A look at the retrieval-practice research and how to restructure a study session around questions instead of passes.",
+    description:
+      "Highlighting feels like studying, but recognition isn't recall. What the retrieval-practice research says, and how to study with questions instead.",
     body: [
       {
         type: "p",
@@ -97,6 +101,8 @@ export const POSTS: Post[] = [
     category: "Product",
     excerpt:
       "An AI that sounds confident is easy. An AI you can check is harder. Notes on the retrieval layer behind Socrate and why every answer points back to a page in your PDF.",
+    description:
+      "An AI you can check is harder than one that sounds confident. The retrieval layer behind Socrate, and why every answer points to a page in your PDF.",
     body: [
       {
         type: "p",

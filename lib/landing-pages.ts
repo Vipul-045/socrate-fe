@@ -187,7 +187,7 @@ export const LANDING_PAGES: LandingPage[] = [
     label: "Notes from PDF",
     title: "Make Study Notes from a PDF — Socrate",
     description:
-      "Make study notes from any PDF. Socrate reads every page and builds structured revision notes — key concepts, definitions, summaries — you can download as a PDF.",
+      "Make study notes from any PDF. Socrate reads every page and builds revision notes — key concepts, definitions, summaries — you can download as a PDF.",
     h1: "Make study notes from a PDF",
     answer:
       "Socrate reads every page of your PDF and builds structured revision notes you can edit and download as a formatted PDF.",

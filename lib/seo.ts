@@ -367,7 +367,7 @@ export function blogPostJsonLd(post: Post) {
       {
         "@type": "BlogPosting",
         headline: post.title,
-        description: post.excerpt,
+        description: post.description,
         url,
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
         image: {

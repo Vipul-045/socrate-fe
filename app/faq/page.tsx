@@ -18,7 +18,7 @@ export const revalidate = 3600;
 export const metadata = pageMetadata({
   title: "Frequently Asked Questions",
   description:
-    "Answers about Socrate: supported file types, how accurate the AI is, privacy, mobile use, note exports, what each plan includes, paying, renewing and coupons.",
+    "Answers about Socrate: file types, how accurate the AI is, privacy, mobile use, note exports, what each plan includes, paying, renewing and coupons.",
   path: "/faq",
 });
 
