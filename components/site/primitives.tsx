@@ -153,7 +153,7 @@ export function PageHeader({
       </MonoLabel>
       <div className="flex flex-col gap-7 md:flex-row md:items-end md:justify-between md:gap-10">
         <div>
-          <h1 className="max-w-[760px] animate-rise-in text-page text-balance [--rise-delay:60ms]">
+          <h1 className="max-w-[760px] animate-rise-in-solid text-page text-balance [--rise-delay:60ms]">
             {title}
           </h1>
           {lede ? (

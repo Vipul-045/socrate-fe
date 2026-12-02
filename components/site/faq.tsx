@@ -4,19 +4,19 @@ import { ArrowRight } from "lucide-react";
 import { Container, Section } from "@/components/site/primitives";
 import { FaqList } from "@/components/site/faq-list";
 import { Reveal } from "@/components/motion/reveal";
-import { FAQS, type FaqItem } from "@/lib/content";
+import type { FaqItem } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
 export { FaqList };
 
 export function Faq({
-  items = FAQS,
+  items,
   title = "Frequently asked questions",
   description = "Everything you need to know about Socrate.",
   rule = true,
   seeAll = false,
 }: {
-  items?: readonly FaqItem[];
+  items: readonly FaqItem[];
   title?: string;
   description?: string;
   rule?: boolean;

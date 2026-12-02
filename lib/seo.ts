@@ -1,38 +1,39 @@
 /**
  * Single source of truth for SEO metadata defaults.
- * Page-level `metadata` exports override these; edit wording here.
+ * Page-level `metadata` exports override these; edit wording here. Facts
+ * about Socrate (name, brand line, contact, plans) come from site.config.ts.
  */
 
 import type { Metadata } from "next";
 
 import type { Post } from "@/lib/blog";
-import { CONTACT_CHANNELS, FAQS } from "@/lib/content";
+import type { FaqItem } from "@/lib/content";
+import { isoDuration, type SitePlan } from "@/lib/plans";
+import { SITE, getSameAs } from "@/site.config";
 
-export const SITE_NAME = "Socrate";
+export const SITE_NAME = SITE.name;
 
 /**
  * Canonical origin, no trailing slash. Used for metadataBase, canonicals, and OG urls.
  * Production serves from www — the apex domain 308-redirects there — so canonicals
  * must use www or they'd point search engines at a redirect.
  */
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "https://www.socrate.in";
+export const SITE_URL = SITE.url;
 
 /** The homepage title, and the fallback for any route that doesn't set one. */
 export const DEFAULT_TITLE =
   "Socrate — The Study Platform for Notes, Quizzes & Revision";
 
-/** The homepage meta description: the entity description, condensed for snippets. */
+/** The homepage meta description: the brand line, condensed for snippets. */
 export const DEFAULT_DESCRIPTION =
-  "Upload your notes and PDFs, then understand them, quiz yourself and revise — all in one study platform. AI explanations that cite the source page. Free to start, no card needed.";
+  "Socrate (socrate.in) is a study platform for students: upload PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise.";
 
 /**
- * What Socrate is, in one sentence. Used word for word on the homepage, /about,
- * structured data and llms.txt — and should match the Product Hunt and LinkedIn
- * listings — so search engines and AI systems see one consistent description.
+ * What Socrate is, in one sentence: SITE.brandLine. Used word for word on
+ * the homepage, /about, the footer, structured data and llms.txt, so search
+ * engines and AI systems see one consistent description.
  */
-export const ENTITY_DESCRIPTION =
-  "Socrate is a study platform where students upload their notes and PDFs, get explanations that cite the source page, generate quizzes and flashcards, and revise from notes they can export.";
+export const ENTITY_DESCRIPTION = SITE.brandLine;
 
 export const LOCALE = "en";
 
@@ -45,6 +46,9 @@ export const OG_IMAGE = {
   height: 630,
   alt: `${SITE_NAME}: Drop your notes. Walk out knowing everything. The study platform for notes, quizzes and revision.`,
 };
+
+/** public/icon.png, the logo in structured data. */
+const LOGO = { path: "/icon.png", width: 1166, height: 930 };
 
 /**
  * Set per indexable page rather than in the root layout, so routes Next marks
@@ -70,28 +74,30 @@ export function absoluteUrl(path = "/"): string {
 }
 
 /**
- * Metadata for an indexable page: title, description, canonical, robots, and a
- * complete Open Graph block. Next merges `openGraph` shallowly — a page that sets
- * it loses the root layout's, image included — so every page sets the whole
- * block. Twitter tags are derived from Open Graph by Next.
+ * Metadata for a public page: title, description, canonical, robots, and
+ * complete Open Graph and Twitter blocks. Next merges `openGraph` shallowly —
+ * a page that sets it loses the root layout's, image included — so every
+ * page sets the whole block.
  */
 export function pageMetadata({
   title,
   description,
   path,
   article,
+  index = true,
 }: {
   title: string | { absolute: string };
   description: string;
   /** Route path, e.g. "/pricing". Resolved against metadataBase. */
   path: string;
-  article?: { publishedTime: string; section?: string };
+  article?: { publishedTime: string; modifiedTime?: string; section?: string };
+  /** false: noindex, follow — for pages too thin to be worth a search result. */
+  index?: boolean;
 }): Metadata {
+  const fullTitle =
+    typeof title === "string" ? TITLE_TEMPLATE.replace("%s", title) : title.absolute;
   const shared = {
-    title:
-      typeof title === "string"
-        ? TITLE_TEMPLATE.replace("%s", title)
-        : title.absolute,
+    title: fullTitle,
     description,
     url: path,
     siteName: SITE_NAME,
@@ -103,48 +109,103 @@ export function pageMetadata({
     title,
     description,
     alternates: { canonical: path },
-    robots: INDEX,
+    robots: index ? INDEX : NO_INDEX,
     openGraph: article
       ? {
           ...shared,
           type: "article",
           publishedTime: article.publishedTime,
+          modifiedTime: article.modifiedTime,
           section: article.section,
         }
       : { ...shared, type: "website" },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [OG_IMAGE.url],
+    },
   };
 }
 
 /* ------------------------------------------------------------------ */
 /* Structured data (schema.org JSON-LD). Rendered with <JsonLd />.     */
+/* The Organization and WebSite nodes are emitted once, by the root    */
+/* layout (siteJsonLd); every other node points at them by @id.        */
 /* ------------------------------------------------------------------ */
 
-const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
+const APP_ID = `${SITE_URL}/#app`;
 
-const SUPPORT = CONTACT_CHANNELS.find((channel) => channel.label === "Email");
+const ORGANIZATION_REF = { "@id": ORGANIZATION_ID };
 
 function organization() {
+  const sameAs = getSameAs();
   return {
     "@type": "Organization",
     "@id": ORGANIZATION_ID,
     name: SITE_NAME,
+    alternateName: SITE.alternateNames,
     url: SITE_URL,
-    description: ENTITY_DESCRIPTION,
-    logo: absoluteUrl("/icon.png"),
-    ...(SUPPORT && {
-      email: SUPPORT.value,
+    description: SITE.brandLine,
+    logo: {
+      "@type": "ImageObject",
+      url: absoluteUrl(LOGO.path),
+      width: LOGO.width,
+      height: LOGO.height,
+    },
+    areaServed: SITE.areaServed,
+    knowsAbout: SITE.knowsAbout,
+    ...(SITE.supportEmail && {
+      email: SITE.supportEmail,
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer support",
-        email: SUPPORT.value,
+        email: SITE.supportEmail,
         availableLanguage: ["English"],
       },
     }),
+    ...(SITE.foundingDate && { foundingDate: SITE.foundingDate }),
+    ...(SITE.founders.length > 0 && {
+      founder: SITE.founders.map((founder) => ({
+        "@type": "Person",
+        name: founder.name,
+        ...(founder.url && { url: founder.url }),
+      })),
+    }),
+    ...(SITE.location && {
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: SITE.location.city,
+        addressCountry: SITE.location.country,
+      },
+    }),
+    ...(sameAs.length > 0 && { sameAs }),
   };
 }
 
-function breadcrumbs(...trail: { name: string; path: string }[]) {
+/** Root layout, every page: who publishes the site, and the site itself. */
+export function siteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      organization(),
+      {
+        "@type": "WebSite",
+        "@id": WEBSITE_ID,
+        name: SITE_NAME,
+        alternateName: SITE.alternateNames,
+        url: SITE_URL,
+        description: SITE.brandLine,
+        inLanguage: "en",
+        publisher: ORGANIZATION_REF,
+      },
+    ],
+  };
+}
+
+export function breadcrumbs(...trail: { name: string; path: string }[]) {
   return {
     "@type": "BreadcrumbList",
     itemListElement: [{ name: "Home", path: "/" }, ...trail].map((crumb, i) => ({
@@ -157,61 +218,90 @@ function breadcrumbs(...trail: { name: string; path: string }[]) {
 }
 
 /**
- * Home page: who we are, the site, and the product. The FAQPage lives on /faq
- * alone — the homepage shows a few of the same questions, and marking them up
- * twice would hand search engines two competing copies.
+ * One Offer per public plan. Each payment buys a fixed number of days and
+ * doesn't renew, so this says "this price for this many days" — no
+ * subscription wording.
  */
-export function homeJsonLd() {
+function offers(plans: SitePlan[]) {
+  return plans.map((plan) => ({
+    "@type": "Offer",
+    name: plan.name,
+    price: String(plan.price),
+    priceCurrency: plan.currency,
+    availability: "https://schema.org/InStock",
+    url: absoluteUrl("/pricing"),
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price: String(plan.price),
+      priceCurrency: plan.currency,
+      billingDuration: isoDuration(plan.durationDays),
+      referenceQuantity: {
+        "@type": "QuantitativeValue",
+        value: plan.durationDays,
+        unitCode: "DAY",
+      },
+    },
+  }));
+}
+
+/** The product, with every public plan as an offer. Same node on / and /pricing. */
+function webApplication(plans: SitePlan[]) {
+  return {
+    "@type": "WebApplication",
+    "@id": APP_ID,
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: SITE.brandLine,
+    inLanguage: "en",
+    applicationCategory: "EducationalApplication",
+    operatingSystem: "Web",
+    publisher: ORGANIZATION_REF,
+    offers: offers(plans),
+  };
+}
+
+function faqPage(path: string, faqs: readonly FaqItem[]) {
+  return {
+    "@type": "FAQPage",
+    url: absoluteUrl(path),
+    inLanguage: "en",
+    isPartOf: { "@id": WEBSITE_ID },
+    mainEntity: faqs.map((faq) => ({
+      "@type": "Question",
+      name: faq.q,
+      acceptedAnswer: { "@type": "Answer", text: faq.a },
+    })),
+  };
+}
+
+/**
+ * Home page: the product. The FAQPage lives on /faq — the homepage shows a
+ * few of the same questions, and marking them up twice would hand search
+ * engines two competing copies.
+ */
+export function homeJsonLd(plans: SitePlan[]) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [webApplication(plans)],
+  };
+}
+
+/** /pricing: the product and its offers, the pricing questions, breadcrumbs. */
+export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      organization(),
-      {
-        "@type": "WebSite",
-        "@id": WEBSITE_ID,
-        name: SITE_NAME,
-        url: SITE_URL,
-        description: ENTITY_DESCRIPTION,
-        inLanguage: "en",
-        publisher: { "@id": ORGANIZATION_ID },
-      },
-      {
-        "@type": "WebApplication",
-        name: SITE_NAME,
-        url: SITE_URL,
-        description: ENTITY_DESCRIPTION,
-        inLanguage: "en",
-        applicationCategory: "EducationalApplication",
-        operatingSystem: "Web",
-        publisher: { "@id": ORGANIZATION_ID },
-        offers: {
-          "@type": "Offer",
-          name: "Free",
-          price: "0",
-          priceCurrency: "INR",
-        },
-      },
+      webApplication(plans),
+      faqPage("/pricing", faqs),
+      breadcrumbs({ name: "Pricing", path: "/pricing" }),
     ],
   };
 }
 
-export function faqJsonLd() {
+export function faqJsonLd(faqs: readonly FaqItem[]) {
   return {
     "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "FAQPage",
-        url: absoluteUrl("/faq"),
-        inLanguage: "en",
-        isPartOf: { "@id": WEBSITE_ID },
-        mainEntity: FAQS.map((faq) => ({
-          "@type": "Question",
-          name: faq.q,
-          acceptedAnswer: { "@type": "Answer", text: faq.a },
-        })),
-      },
-      breadcrumbs({ name: "FAQ", path: "/faq" }),
-    ],
+    "@graph": [faqPage("/faq", faqs), breadcrumbs({ name: "FAQ", path: "/faq" })],
   };
 }
 
@@ -219,29 +309,57 @@ export function aboutJsonLd() {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      organization(),
       {
         "@type": "AboutPage",
         url: absoluteUrl("/about"),
         name: `About ${SITE_NAME}`,
-        description: ENTITY_DESCRIPTION,
+        description: SITE.brandLine,
         inLanguage: "en",
         isPartOf: { "@id": WEBSITE_ID },
-        about: { "@id": ORGANIZATION_ID },
+        about: ORGANIZATION_REF,
       },
       breadcrumbs({ name: "About", path: "/about" }),
     ],
   };
 }
 
+/** A study-tool, comparison or exam page: the page, its trail and its FAQ. */
+export function landingJsonLd({
+  path,
+  title,
+  description,
+  lastReviewed,
+  trail,
+  faqs,
+}: {
+  path: string;
+  title: string;
+  description: string;
+  lastReviewed: string;
+  trail: { name: string; path: string }[];
+  faqs: readonly FaqItem[];
+}) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        url: absoluteUrl(path),
+        name: title,
+        description,
+        inLanguage: "en",
+        dateModified: lastReviewed,
+        isPartOf: { "@id": WEBSITE_ID },
+        publisher: ORGANIZATION_REF,
+      },
+      breadcrumbs(...trail),
+      faqPage(path, faqs),
+    ],
+  };
+}
+
 export function blogPostJsonLd(post: Post) {
   const url = absoluteUrl(`/blog/${post.slug}`);
-  const publisher = {
-    "@type": "Organization",
-    name: SITE_NAME,
-    url: SITE_URL,
-    logo: { "@type": "ImageObject", url: absoluteUrl("/icon.png") },
-  };
 
   return {
     "@context": "https://schema.org",
@@ -249,16 +367,23 @@ export function blogPostJsonLd(post: Post) {
       {
         "@type": "BlogPosting",
         headline: post.title,
-        description: post.excerpt,
+        description: post.description,
         url,
-        mainEntityOfPage: url,
-        image: absoluteUrl(OG_IMAGE.url),
+        mainEntityOfPage: { "@type": "WebPage", "@id": url },
+        image: {
+          "@type": "ImageObject",
+          url: absoluteUrl(OG_IMAGE.url),
+          width: OG_IMAGE.width,
+          height: OG_IMAGE.height,
+        },
         datePublished: post.date,
-        dateModified: post.date,
+        dateModified: post.updated ?? post.date,
         articleSection: post.category,
         inLanguage: "en",
-        author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
-        publisher,
+        // Posts carry no named author, so the organisation is credited.
+        author: ORGANIZATION_REF,
+        publisher: ORGANIZATION_REF,
+        isPartOf: { "@id": WEBSITE_ID },
       },
       breadcrumbs(
         { name: "Blog", path: "/blog" },

@@ -20,9 +20,13 @@ export async function generateMetadata({ params }: { params: Params }) {
   if (!post) return { title: "Not found" };
   return pageMetadata({
     title: post.title,
-    description: post.excerpt,
+    description: post.description,
     path: `/blog/${post.slug}`,
-    article: { publishedTime: post.date, section: post.category },
+    article: {
+      publishedTime: post.date,
+      modifiedTime: post.updated ?? post.date,
+      section: post.category,
+    },
   });
 }
 

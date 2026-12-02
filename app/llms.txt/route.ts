@@ -1,48 +1,61 @@
-import { POSTS } from "@/lib/blog";
-import { FREE_TIER_NOTE } from "@/lib/content";
-import { ENTITY_DESCRIPTION, SITE_NAME, absoluteUrl } from "@/lib/seo";
+import { PRIVACY_CLAIM } from "@/lib/content";
+import { allowanceSentence, freePlan, getPublicPlans, paidPlans, priceForPeriod } from "@/lib/plans";
+import { siteRoutes, type RouteEntry } from "@/lib/routes";
+import { absoluteUrl } from "@/lib/seo";
+import { SITE } from "@/site.config";
 
 /**
  * /llms.txt (https://llmstxt.org): a plain-text map of the site for AI
- * systems. Built from the same constants as the pages, so it can't drift.
+ * systems. Built from site.config.ts, the live plans and the route
+ * registry, the same sources as the pages, so it can't drift.
  */
-export const dynamic = "force-static";
+export const revalidate = 3600;
 
-export function GET() {
-  const pages = [
-    ["Features", "/features", "Every feature in detail: uploads, cited explanations, search, quizzes, flashcards and exportable notes."],
-    ["Pricing", "/pricing", "Plans and prices. Free to start; Pro adds unlimited uploads."],
-    ["FAQ", "/faq", "File types, accuracy, privacy, mobile use, exports, billing and student discounts."],
-    ["About", "/about", "Why Socrate exists and how it approaches AI for studying."],
-    ["Blog", "/blog", "Essays on study methods, memory and building an AI tutor that cites its sources."],
-  ];
+const link = (route: RouteEntry) => `- [${route.name}](${absoluteUrl(route.path)}): ${route.summary}`;
+
+export async function GET() {
+  const { plans } = await getPublicPlans();
+  const free = freePlan(plans);
+  const routes = siteRoutes().filter((route) => route.index);
+  const group = (name: RouteEntry["group"]) => routes.filter((route) => route.group === name).map(link);
 
   const body = [
-    `# ${SITE_NAME}`,
+    `# ${SITE.name}`,
     "",
-    `> ${ENTITY_DESCRIPTION}`,
+    `> ${SITE.brandLine}`,
     "",
     "Key facts:",
+    "- Socrate is a study platform: upload, understand, practise and revise in one place. AI-powered, page-cited answers are one capability within it.",
     "- Answers come from the uploaded document and cite the page and section they were drawn from; if the document doesn't contain an answer, Socrate says so.",
-    "- Supported uploads: PDF. DOCX, PPTX and EPUB support is in progress.",
-    "- Notes export as formatted PDFs.",
+    `- Supported uploads: ${SITE.supportedUploads.now.join(", ")}. ${SITE.supportedUploads.inProgress.join(", ")} support is in progress.`,
+    "- Practise with quizzes (multiple choice, multiple select, true or false, fill in the blank, free response), flashcards and timed practice exams; revise from notes that export as formatted PDFs.",
     "- Works in the browser on desktop, tablet and phone.",
-    "- Uploaded documents are encrypted in transit and at rest and are never used to train models.",
-    `- ${FREE_TIER_NOTE.replace(/ · /g, ". ")}.`,
+    `- ${PRIVACY_CLAIM}`,
+    ...(free ? [`- Free plan: ${allowanceSentence(free)}, no card required.`] : []),
+    ...paidPlans(plans).map((plan) => `- ${plan.name} plan: ${priceForPeriod(plan)}.`),
+    "- Prices are in INR and include taxes. Payments go through Razorpay. Plans don't renew automatically: each payment covers one period.",
+    ...(SITE.showDisambiguation ? [`- ${SITE.disambiguation}`] : []),
     "",
     "## Pages",
     "",
-    ...pages.map(([name, path, note]) => `- [${name}](${absoluteUrl(path)}): ${note}`),
+    ...group("main"),
+    "",
+    "## Study tools",
+    "",
+    ...group("study-tools"),
+    "",
+    "## Comparisons",
+    "",
+    ...group("comparisons"),
+    ...(group("exams").length > 0 ? ["", "## Exams", "", ...group("exams")] : []),
     "",
     "## Blog",
     "",
-    ...POSTS.map((post) => `- [${post.title}](${absoluteUrl(`/blog/${post.slug}`)}): ${post.excerpt}`),
+    ...group("blog"),
     "",
     "## Optional",
     "",
-    `- [Contact](${absoluteUrl("/contact")})`,
-    `- [Privacy Policy](${absoluteUrl("/privacy")})`,
-    `- [Terms & Conditions](${absoluteUrl("/terms")})`,
+    ...group("legal"),
     "",
   ].join("\n");
 

@@ -8,20 +8,28 @@ import {
   Section,
   TextLink,
 } from "@/components/site/primitives";
+import { getFaqs } from "@/lib/content";
+import { getPublicPlans } from "@/lib/plans";
 import { faqJsonLd, pageMetadata } from "@/lib/seo";
+
+// Answers that state a price or a limit read the plans (lib/plans.ts).
+export const revalidate = 3600;
 
 export const metadata = pageMetadata({
   title: "Frequently Asked Questions",
   description:
-    "Answers about Socrate: supported file types, how accurate the AI is, privacy, mobile use, note exports, paying for a plan, renewing, upgrading, coupons and student discounts.",
+    "Answers about Socrate: file types, how accurate the AI is, privacy, mobile use, note exports, what each plan includes, paying, renewing and coupons.",
   path: "/faq",
 });
 
 /** The one full FAQ — and the only page that marks it up as FAQPage. */
-export default function FaqPage() {
+export default async function FaqPage() {
+  const { plans } = await getPublicPlans();
+  const faqs = getFaqs(plans);
+
   return (
     <SiteShell>
-      <JsonLd data={faqJsonLd()} />
+      <JsonLd data={faqJsonLd(faqs)} />
       <Section>
         <Container>
           <PageHeader
@@ -35,7 +43,7 @@ export default function FaqPage() {
               </>
             }
           />
-          <FaqList headingLevel="h2" className="max-w-[760px]" />
+          <FaqList items={faqs} headingLevel="h2" className="max-w-[760px]" />
         </Container>
       </Section>
       <CtaBand />

@@ -1,0 +1,77 @@
+/**
+ * Every public page, in one list: the sitemap and llms.txt are generated
+ * from it, and scripts/seo-check.mts checks every URL it produces. A page
+ * with `index: false` is noindex and stays out of both.
+ *
+ * `lastModified` is set only from real dates (a post's date, a content
+ * file's lastReviewed) — never the build time.
+ */
+
+import { POSTS, latestPosts } from "@/lib/blog";
+import { EXAM_PAGES } from "@/lib/exam-pages";
+import { LANDING_PAGES } from "@/lib/landing-pages";
+import { SITE } from "@/site.config";
+
+export type RouteEntry = {
+  path: string;
+  name: string;
+  /** One line for llms.txt. */
+  summary: string;
+  group: "main" | "study-tools" | "comparisons" | "exams" | "blog" | "legal";
+  index: boolean;
+  lastModified?: string;
+};
+
+export function siteRoutes(): RouteEntry[] {
+  const newestPost = latestPosts(1)[0];
+  return [
+    { path: "/", name: "Home", summary: "What Socrate is and how it works.", group: "main", index: true },
+    { path: "/features", name: "Features", summary: "Every feature in detail: uploads, cited explanations, search, quizzes, practice exams, flashcards and exportable notes.", group: "main", index: true },
+    { path: "/pricing", name: "Pricing", summary: "Plans and prices in INR, what each plan includes, and how paying works.", group: "main", index: true },
+    { path: "/faq", name: "FAQ", summary: "File types, accuracy, privacy, mobile use, exports, plans, payments and renewing.", group: "main", index: true },
+    { path: "/about", name: "About", summary: "Why Socrate exists and how it approaches AI for studying.", group: "main", index: true },
+    ...LANDING_PAGES.map((page) => ({
+      path: `/${page.slug}`,
+      name: page.h1,
+      summary: page.answer,
+      group: page.kind === "comparison" ? ("comparisons" as const) : ("study-tools" as const),
+      index: page.index,
+      lastModified: SITE.lastReviewed,
+    })),
+    {
+      path: "/exams",
+      name: "Exam guides",
+      summary: "Guides to revising for specific exams from your own PDFs.",
+      group: "exams",
+      index: EXAM_PAGES.some((page) => page.index),
+      lastModified: SITE.lastReviewed,
+    },
+    ...EXAM_PAGES.map((page) => ({
+      path: `/exams/${page.slug}`,
+      name: page.h1,
+      summary: page.answer,
+      group: "exams" as const,
+      index: page.index,
+      lastModified: SITE.lastReviewed,
+    })),
+    {
+      path: "/blog",
+      name: "Blog",
+      summary: "Essays on study methods, memory and building a study platform that cites its sources.",
+      group: "blog",
+      index: true,
+      ...(newestPost && { lastModified: newestPost.updated ?? newestPost.date }),
+    },
+    ...POSTS.map((post) => ({
+      path: `/blog/${post.slug}`,
+      name: post.title,
+      summary: post.excerpt,
+      group: "blog" as const,
+      index: true,
+      lastModified: post.updated ?? post.date,
+    })),
+    { path: "/contact", name: "Contact", summary: "How to reach the Socrate team.", group: "legal", index: true },
+    { path: "/privacy", name: "Privacy Policy", summary: "What Socrate collects and why.", group: "legal", index: true },
+    { path: "/terms", name: "Terms & Conditions", summary: "The terms of using Socrate.", group: "legal", index: true },
+  ];
+}

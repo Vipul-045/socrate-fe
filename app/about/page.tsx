@@ -7,13 +7,13 @@ import {
   Section,
   TextLink,
 } from "@/components/site/primitives";
-import { AUDIENCES, CONTACT_CHANNELS } from "@/lib/content";
+import { AUDIENCES, CONTACT_CHANNELS, PRIVACY_CLAIM } from "@/lib/content";
 import { ENTITY_DESCRIPTION, aboutJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: { absolute: "About Socrate: a study platform that cites its sources" },
-  description:
-    "Socrate is a study platform for your own notes and PDFs: explanations that cite the source page, quizzes, flashcards and notes you can export. Why we built it and how it works.",
+  // The brand line word for word, as everywhere the brand is introduced.
+  description: ENTITY_DESCRIPTION,
   path: "/about",
 });
 
@@ -118,9 +118,7 @@ export default function AboutPage() {
 
             <Row title="Your documents">
               <p className={prose}>
-                Your documents are encrypted in transit and at rest, and are
-                never used to train models. You can delete any file from your
-                dashboard at any time. The{" "}
+                {PRIVACY_CLAIM} The{" "}
                 <TextLink href="/privacy">privacy policy</TextLink> covers exactly
                 what we collect and why.
               </p>

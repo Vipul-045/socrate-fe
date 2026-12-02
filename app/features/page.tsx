@@ -10,24 +10,31 @@ import {
   Section,
   TextLink,
 } from "@/components/site/primitives";
+import { LANDING_PAGES } from "@/lib/landing-pages";
+import { allowanceSentence, freePlan, getPublicPlans } from "@/lib/plans";
 import { pageMetadata } from "@/lib/seo";
 
+// The free allowance below is read from the plans (lib/plans.ts).
+export const revalidate = 3600;
+
 export const metadata = pageMetadata({
-  title: "Features: AI Notes, PDF Study, Quizzes & Flashcards",
+  title: "Features: PDF Study, Quizzes, Flashcards & Notes",
   description:
-    "Study with AI from your own notes and PDFs: explanations that cite the source page, search inside documents, an AI quiz generator, flashcards and notes you can export.",
+    "The study tools in Socrate, for your own PDFs: answers that cite the source page, search inside documents, quizzes, flashcards and notes you can export.",
   path: "/features",
 });
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  const free = freePlan((await getPublicPlans()).plans);
+
   return (
     <SiteShell>
       <Section>
         <Container>
           <PageHeader
             eyebrow="Features"
-            title="Study with AI, straight from your own notes and PDFs"
-            lede="Socrate is an AI study platform built around the material you're actually examined on. Upload a PDF once, then understand it, practise on it and revise from it. Here's what each feature does and how students use it."
+            title="Every study tool, straight from your own notes and PDFs"
+            lede="Socrate is a study platform built around the material you're actually examined on. Upload a PDF once, then understand it, practise on it and revise from it. Here's what each feature does and how students use it."
           />
           <FeatureGrid />
         </Container>
@@ -66,11 +73,35 @@ export default function FeaturesPage() {
               <p>
                 Socrate is built for students preparing for exams, researchers
                 working through dense papers, and anyone teaching themselves a
-                new subject. It&apos;s free to start with 3 PDFs a month and no
-                card required —{" "}
+                new subject. It&apos;s free to start with no card required
+                {free ? <> — {allowanceSentence(free)} —</> : null}{" "}
+                and you can{" "}
                 <TextLink href="/pricing">compare plans and pricing</TextLink>{" "}
-                when you need unlimited uploads.
+                when you need more.
               </p>
+            </Reveal>
+          </div>
+        </Container>
+      </Section>
+
+      <Section rule id="study-tools" aria-labelledby="study-tools-title" className="scroll-mt-20">
+        <Container>
+          <div className="grid gap-[clamp(1.75rem,5vw,4.5rem)] lg:grid-cols-12">
+            <Reveal className="lg:col-span-5">
+              <h2 id="study-tools-title" className="text-h2 text-balance">
+                Study tools and comparisons
+              </h2>
+            </Reveal>
+            <Reveal delay={0.1} className="lg:col-span-6 lg:col-start-7">
+              <ul className="border-t border-line-strong">
+                {LANDING_PAGES.map((page) => (
+                  <li key={page.slug} className="border-b border-line-strong py-4">
+                    <TextLink href={`/${page.slug}`} className="text-base font-medium">
+                      {page.h1}
+                    </TextLink>
+                  </li>
+                ))}
+              </ul>
             </Reveal>
           </div>
         </Container>

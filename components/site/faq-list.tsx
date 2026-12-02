@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { m } from "framer-motion";
 
-import { FAQS, type FaqItem } from "@/lib/content";
+import type { FaqItem } from "@/lib/content";
 import { collapseVariants } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -103,11 +103,11 @@ function FaqRow({
  * answer open and closed in every browser; one stays open at a time.
  */
 export function FaqList({
-  items = FAQS,
+  items,
   headingLevel = "h3",
   className,
 }: {
-  items?: readonly FaqItem[];
+  items: readonly FaqItem[];
   /** h3 under a section's h2; h2 when the list sits straight under the page h1. */
   headingLevel?: "h2" | "h3";
   className?: string;
