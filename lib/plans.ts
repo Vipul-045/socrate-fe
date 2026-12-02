@@ -30,7 +30,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /** One package from the API, or null if it's missing anything the site shows. */
 function normalise(raw: unknown): SitePlan | null {
   if (!isRecord(raw)) return null;
-  const { _id, name, price, currency, durationDays, planFeatures, isPopular, isActive } = raw;
+  const { _id, name, price, currency, durationDays, planFeatures, isActive } = raw;
   if (typeof _id !== "string" || typeof name !== "string" || !name.trim()) return null;
   if (typeof price !== "number" || !Number.isFinite(price) || price < 0) return null;
   if (currency !== "INR") return null;
@@ -50,7 +50,8 @@ function normalise(raw: unknown): SitePlan | null {
     }
   }
 
-  return { id: _id, name: name.trim(), price, currency, durationDays, limits, popular: isPopular === true };
+  // "Most popular" is the site's choice (SITE.featuredPlanId), not the API's isPopular flag.
+  return { id: _id, name: name.trim(), price, currency, durationDays, limits, popular: _id === SITE.featuredPlanId };
 }
 
 const byPrice = (a: SitePlan, b: SitePlan) => a.price - b.price || a.durationDays - b.durationDays;

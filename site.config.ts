@@ -26,7 +26,7 @@ export type SitePlan = {
   /** One payment buys this many days; nothing renews by itself. */
   durationDays: number;
   limits: Partial<Record<PlanLimitKey, PlanLimit>>;
-  /** The admin console's "feature this plan" flag. */
+  /** Shown as "Most popular": the plan named by SITE.featuredPlanId. */
   popular: boolean;
 };
 
@@ -84,6 +84,13 @@ export const SITE = {
   ],
 
   /**
+   * The plan the pricing page marks "Most popular", by backend _id: Pro.
+   * Set here rather than taken from the API's isPopular flag, which is on
+   * Week (and the test plan). null: no plan is marked.
+   */
+  featuredPlanId: "6a832dbb989e32b2e6169fff" as string | null,
+
+  /**
    * What GET /MShip/plan returned on 2026-12-02, for the public plans. Used
    * only when the API can't be reached, times out or answers with nothing
    * usable; /pricing logs any difference it sees, so update these when it
@@ -109,7 +116,7 @@ export const SITE = {
       price: 99,
       currency: "INR",
       durationDays: 7,
-      popular: true,
+      popular: false,
       limits: {
         quiz_generation: { limit: 70, dailyLimit: 10 },
         flashcard_generation: { limit: 70, dailyLimit: 10 },
@@ -122,7 +129,7 @@ export const SITE = {
       price: 399,
       currency: "INR",
       durationDays: 30,
-      popular: false,
+      popular: true,
       limits: {
         quiz_generation: { limit: 30, dailyLimit: null },
         flashcard_generation: { limit: 30, dailyLimit: null },
@@ -194,6 +201,9 @@ export function checkSiteConfig(production: boolean) {
     } else if (!Number.isFinite(plan.price) || plan.price < 0 || !(plan.durationDays > 0)) {
       problems.push(`fallback plan ${plan.name} needs a price and durationDays.`);
     }
+  }
+  if (SITE.featuredPlanId && !SITE.publicPlanIds.includes(SITE.featuredPlanId)) {
+    problems.push(`featuredPlanId ${SITE.featuredPlanId} isn't a public plan.`);
   }
   for (const url of Object.values(SITE.social)) {
     if (url !== null && !/^https:\/\//.test(url)) problems.push(`social URL ${JSON.stringify(url)} isn't https.`);
