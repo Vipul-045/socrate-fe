@@ -41,12 +41,6 @@ export const FREE_TIER_NOTE = freeTierNote(
   SITE.fallbackPlans.filter((plan) => SITE.publicPlanIds.includes(plan.id)),
 );
 
-export const STATS = [
-  { value: "10K+", label: "PDFs analyzed" },
-  { value: "500K+", label: "Notes generated" },
-  { value: "3", label: "Free PDFs a month" },
-] as const;
-
 /**
  * The homepage headline. The full sentence ("The study platform for college
  * students: learn from your PDFs, make notes, practise and revise for
@@ -72,21 +66,6 @@ export const STUDY_PILLARS = [
   {
     title: "Revise",
     description: "Create structured notes and flashcards in seconds.",
-  },
-] as const;
-
-export const VALUE_PROPS = [
-  {
-    title: "Free to start",
-    description: "No card required",
-  },
-  {
-    title: "Instant AI insights",
-    description: "Summarize, ask, and quiz from your PDFs",
-  },
-  {
-    title: "Built for students",
-    description: "Learn faster without any confusion",
   },
 ] as const;
 
