@@ -8,7 +8,7 @@ import {
   TextLink,
 } from "@/components/site/primitives";
 import { AUDIENCES, CONTACT_CHANNELS, PRIVACY_CLAIM } from "@/lib/content";
-import { ENTITY_DESCRIPTION, aboutJsonLd, pageMetadata } from "@/lib/seo";
+import { ENTITY_DESCRIPTION, PAGE_TRAILS, aboutJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: { absolute: "About Socrate: a study platform that cites its sources" },
@@ -40,7 +40,7 @@ export default function AboutPage() {
       <JsonLd data={aboutJsonLd()} />
       <Section>
         <Container>
-          <PageHeader eyebrow="About" title="About Socrate" lede={ENTITY_DESCRIPTION} />
+          <PageHeader trail={PAGE_TRAILS.about} title="About Socrate" lede={ENTITY_DESCRIPTION} />
 
           <div className="border-b border-line-strong">
             <Row title="Why Socrate exists">

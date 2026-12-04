@@ -26,7 +26,7 @@ export type LandingView = {
   path: string;
   /** utm_campaign on the sign-up link. */
   campaign: string;
-  eyebrow: string;
+  /** Breadcrumbs after Home; shown above the headline and in the JSON-LD. */
   trail: { name: string; path: string }[];
   title: string;
   description: string;
@@ -194,7 +194,7 @@ export function LandingPage({ view, plans }: { view: LandingView; plans: SitePla
       <Section>
         <Container>
           <PageHeader
-            eyebrow={view.eyebrow}
+            trail={view.trail}
             title={view.h1}
             lede={view.answer}
             className="pb-[clamp(1.75rem,3.5vw,2.5rem)]"

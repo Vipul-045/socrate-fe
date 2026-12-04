@@ -33,15 +33,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 function toView(page: Content): LandingView {
-  const section =
+  const crumb =
     page.kind === "comparison"
-      ? { eyebrow: "Comparison", crumb: { name: "Comparisons", path: "/features" } }
-      : { eyebrow: "Study tools", crumb: { name: "Study tools", path: "/features" } };
+      ? { name: "Comparisons", path: "/features" }
+      : { name: "Study tools", path: "/features" };
   return {
     path: `/${page.slug}`,
     campaign: page.slug,
-    eyebrow: section.eyebrow,
-    trail: [section.crumb, { name: page.label, path: `/${page.slug}` }],
+    trail: [crumb, { name: page.label, path: `/${page.slug}` }],
     title: page.title,
     description: page.description,
     h1: page.h1,

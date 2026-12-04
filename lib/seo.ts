@@ -205,7 +205,28 @@ export function siteJsonLd() {
   };
 }
 
-export function breadcrumbs(...trail: { name: string; path: string }[]) {
+/** One step of a breadcrumb trail. Home is implied and never listed. */
+export type Crumb = { name: string; path: string };
+
+/**
+ * Trails for pages that aren't built from a content file. The page renders
+ * <Breadcrumbs trail={…} /> and its JSON-LD calls breadcrumbs(...) with the
+ * same entry, so the two always match.
+ */
+export const PAGE_TRAILS = {
+  pricing: [{ name: "Pricing", path: "/pricing" }],
+  faq: [{ name: "FAQ", path: "/faq" }],
+  about: [{ name: "About", path: "/about" }],
+} as const satisfies Record<string, readonly Crumb[]>;
+
+export function blogPostTrail(post: Pick<Post, "slug" | "title">): Crumb[] {
+  return [
+    { name: "Blog", path: "/blog" },
+    { name: post.title, path: `/blog/${post.slug}` },
+  ];
+}
+
+export function breadcrumbs(...trail: readonly Crumb[]) {
   return {
     "@type": "BreadcrumbList",
     itemListElement: [{ name: "Home", path: "/" }, ...trail].map((crumb, i) => ({
@@ -293,7 +314,7 @@ export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
     "@graph": [
       webApplication(plans),
       faqPage("/pricing", faqs),
-      breadcrumbs({ name: "Pricing", path: "/pricing" }),
+      breadcrumbs(...PAGE_TRAILS.pricing),
     ],
   };
 }
@@ -301,7 +322,7 @@ export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
 export function faqJsonLd(faqs: readonly FaqItem[]) {
   return {
     "@context": "https://schema.org",
-    "@graph": [faqPage("/faq", faqs), breadcrumbs({ name: "FAQ", path: "/faq" })],
+    "@graph": [faqPage("/faq", faqs), breadcrumbs(...PAGE_TRAILS.faq)],
   };
 }
 
@@ -318,7 +339,7 @@ export function aboutJsonLd() {
         isPartOf: { "@id": WEBSITE_ID },
         about: ORGANIZATION_REF,
       },
-      breadcrumbs({ name: "About", path: "/about" }),
+      breadcrumbs(...PAGE_TRAILS.about),
     ],
   };
 }
@@ -385,10 +406,7 @@ export function blogPostJsonLd(post: Post) {
         publisher: ORGANIZATION_REF,
         isPartOf: { "@id": WEBSITE_ID },
       },
-      breadcrumbs(
-        { name: "Blog", path: "/blog" },
-        { name: post.title, path: `/blog/${post.slug}` },
-      ),
+      breadcrumbs(...blogPostTrail(post)),
     ],
   };
 }

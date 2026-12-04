@@ -44,7 +44,6 @@ export default async function ExamPage({ params }: { params: Params }) {
         view={{
           path,
           campaign: `exam-${page.slug}`,
-          eyebrow: "Exams",
           trail: [
             { name: "Exams", path: "/exams" },
             { name: page.label, path },
