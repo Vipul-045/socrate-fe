@@ -3,14 +3,13 @@ import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants
 
 import { checkSiteConfig } from './site.config';
 
+/* Every next/image on the site is a local file, so the image optimiser
+   fetches from no other host. Allowing any host ('**') let anyone run
+   arbitrary images through /_next/image at our cost. To show a remote
+   image (e.g. a Google profile picture), add its exact hostname here. */
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
-    ],
+    remotePatterns: [],
   },
 };
 
