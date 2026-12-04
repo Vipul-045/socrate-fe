@@ -316,7 +316,11 @@ export function DemoVideo({
                   // Only the header (duration, size) loads with the page;
                   // the film itself waits for hover or play.
                   preload="metadata"
-                  poster={poster.src}
+                  // Until the film starts, the optimised <Image> below covers
+                  // the video, so the full-size JPEG would be downloaded on
+                  // every visit for nothing. Once it starts, the poster is what
+                  // iPhone's own full-screen player shows while it buffers.
+                  poster={started ? poster.src : undefined}
                   playsInline
                   aria-label="Socrate product demo"
                   onPointerDown={(event) => {

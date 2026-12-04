@@ -24,11 +24,15 @@ const spaceGrotesk = Space_Grotesk({
   weight: ["300", "400", "500", "600", "700"],
 });
 
+// Only blog posts set text in Crimson, so it isn't preloaded: every other
+// page would download six font files it never uses before its first paint.
+// A post still gets it as soon as its CSS asks, and only the weights it uses.
 const crimsonText = Crimson_Text({
   subsets: ["latin"],
   variable: "--font-crimson",
   weight: ["400", "600", "700"],
   style: ["normal", "italic"],
+  preload: false,
 });
 
 const GA_MEASUREMENT_IDS = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "")
