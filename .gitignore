@@ -6,3 +6,6 @@ node_modules
 
 razorpayflow.md
 next-env.d.ts
+# OS and build artefacts
+.DS_Store
+*.tsbuildinfo
