@@ -8,7 +8,8 @@ import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { Container, MonoLabel } from "@/components/site/primitives";
 import { JsonLd } from "@/components/site/json-ld";
 import { POSTS, getPost, formatPostDate, type Block } from "@/lib/blog";
-import { blogPostJsonLd, blogPostTrail, pageMetadata } from "@/lib/seo";
+import { postOgAlt } from "@/lib/og";
+import { blogPostJsonLd, blogPostTrail, ogImagePath, pageMetadata } from "@/lib/seo";
 
 type Params = Promise<{ slug: string }>;
 
@@ -28,6 +29,7 @@ export async function generateMetadata({ params }: { params: Params }) {
       modifiedTime: post.updated ?? post.date,
       section: post.category,
     },
+    image: { url: ogImagePath(`/blog/${post.slug}`), alt: postOgAlt(post) },
   });
 }
 

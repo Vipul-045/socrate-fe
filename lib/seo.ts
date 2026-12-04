@@ -47,6 +47,14 @@ export const OG_IMAGE = {
   alt: `${SITE_NAME}: Drop your notes. Walk out knowing everything. The study platform for notes, quizzes and revision.`,
 };
 
+/**
+ * A page's own share card: /og/pdf-to-quiz, /og/blog/<slug>. Served by
+ * app/og/…/route.tsx, drawn by lib/og.tsx. Pages without one use OG_IMAGE.
+ */
+export function ogImagePath(pagePath: string): string {
+  return `/og${pagePath}`;
+}
+
 /** public/icon.png, the logo in structured data. */
 const LOGO = { path: "/icon.png", width: 1166, height: 930 };
 
@@ -85,6 +93,7 @@ export function pageMetadata({
   path,
   article,
   index = true,
+  image,
 }: {
   title: string | { absolute: string };
   description: string;
@@ -93,7 +102,12 @@ export function pageMetadata({
   article?: { publishedTime: string; modifiedTime?: string; section?: string };
   /** false: noindex, follow — for pages too thin to be worth a search result. */
   index?: boolean;
+  /** The page's own share card (ogImagePath); the site-wide card otherwise. */
+  image?: { url: string; alt: string };
 }): Metadata {
+  const card = image
+    ? { url: image.url, width: OG_IMAGE.width, height: OG_IMAGE.height, alt: image.alt }
+    : OG_IMAGE;
   const fullTitle =
     typeof title === "string" ? TITLE_TEMPLATE.replace("%s", title) : title.absolute;
   const shared = {
@@ -102,7 +116,7 @@ export function pageMetadata({
     url: path,
     siteName: SITE_NAME,
     locale: LOCALE,
-    images: [OG_IMAGE],
+    images: [card],
   };
 
   return {
@@ -123,7 +137,7 @@ export function pageMetadata({
       card: "summary_large_image",
       title: fullTitle,
       description,
-      images: [OG_IMAGE.url],
+      images: [{ url: card.url, alt: card.alt }],
     },
   };
 }
@@ -393,7 +407,7 @@ export function blogPostJsonLd(post: Post) {
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
         image: {
           "@type": "ImageObject",
-          url: absoluteUrl(OG_IMAGE.url),
+          url: absoluteUrl(ogImagePath(`/blog/${post.slug}`)),
           width: OG_IMAGE.width,
           height: OG_IMAGE.height,
         },

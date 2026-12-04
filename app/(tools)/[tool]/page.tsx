@@ -5,7 +5,8 @@ import { SiteShell } from "@/components/site/site-shell";
 import { LandingPage, type LandingView } from "@/components/site/landing-page";
 import { LANDING_PAGES, getLandingPage, type LandingPage as Content } from "@/lib/landing-pages";
 import { getPublicPlans } from "@/lib/plans";
-import { pageMetadata } from "@/lib/seo";
+import { landingOgAlt } from "@/lib/og";
+import { ogImagePath, pageMetadata } from "@/lib/seo";
 import { SITE } from "@/site.config";
 
 /* The study-tool and comparison pages: /pdf-to-quiz, /socrate-vs-knowt, …
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: page.description,
     path: `/${page.slug}`,
     index: page.index,
+    image: { url: ogImagePath(`/${page.slug}`), alt: landingOgAlt(page) },
   });
 }
 
