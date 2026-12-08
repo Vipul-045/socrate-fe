@@ -13,7 +13,12 @@
 
 export type PlanLimitKey = "quiz_generation" | "flashcard_generation" | "exam_generation";
 
-export type PlanLimit = { limit: number; dailyLimit: number | null };
+export type PlanLimit = {
+  limit: number;
+  dailyLimit: number | null;
+  /** Shown as "Unlimited*": only dailyLimit applies (fair use), never `limit`. */
+  fairUse: boolean;
+};
 
 /** One plan, in the shape lib/plans.ts normalises GET /MShip/plan into. */
 export type SitePlan = {
@@ -26,6 +31,8 @@ export type SitePlan = {
   /** One payment buys this many days; nothing renews by itself. */
   durationDays: number;
   limits: Partial<Record<PlanLimitKey, PlanLimit>>;
+  /** The plan includes the priority_support feature: support tagged [Pro], answered first. */
+  prioritySupport: boolean;
   /** Shown as "Most popular": the plan named by SITE.featuredPlanId. */
   popular: boolean;
 };
@@ -54,6 +61,8 @@ export const SITE = {
   ],
 
   supportEmail: "socratedotin@gmail.com" as string | null,
+  /** Where a plan with priority support writes, its subject tagged [Pro] (the app sends the same). */
+  prioritySupportEmail: "support@socrate.in",
   // Not published yet. Left null on purpose: nothing renders for them.
   foundingDate: null as string | null,
   founders: [] as { name: string; url?: string }[],
@@ -91,7 +100,8 @@ export const SITE = {
   featuredPlanId: "6a832dbb989e32b2e6169fff" as string | null,
 
   /**
-   * What GET /MShip/plan returned on 2026-12-02, for the public plans. Used
+   * What GET /MShip/plan returned on 2026-12-02, for the public plans —
+   * Pro as it reads once npm run set:pro-fair-use has run. Used
    * only when the API can't be reached, times out or answers with nothing
    * usable; /pricing logs any difference it sees, so update these when it
    * does.
@@ -104,10 +114,11 @@ export const SITE = {
       currency: "INR",
       durationDays: 30,
       popular: false,
+      prioritySupport: false,
       limits: {
-        quiz_generation: { limit: 10, dailyLimit: null },
-        flashcard_generation: { limit: 10, dailyLimit: null },
-        exam_generation: { limit: 2, dailyLimit: null },
+        quiz_generation: { limit: 10, dailyLimit: null, fairUse: false },
+        flashcard_generation: { limit: 10, dailyLimit: null, fairUse: false },
+        exam_generation: { limit: 2, dailyLimit: null, fairUse: false },
       },
     },
     {
@@ -117,10 +128,11 @@ export const SITE = {
       currency: "INR",
       durationDays: 7,
       popular: false,
+      prioritySupport: false,
       limits: {
-        quiz_generation: { limit: 70, dailyLimit: 10 },
-        flashcard_generation: { limit: 70, dailyLimit: 10 },
-        exam_generation: { limit: 20, dailyLimit: 5 },
+        quiz_generation: { limit: 70, dailyLimit: 10, fairUse: false },
+        flashcard_generation: { limit: 70, dailyLimit: 10, fairUse: false },
+        exam_generation: { limit: 20, dailyLimit: 5, fairUse: false },
       },
     },
     {
@@ -130,10 +142,12 @@ export const SITE = {
       currency: "INR",
       durationDays: 30,
       popular: true,
+      // From npm run set:pro-fair-use (backend): Unlimited*, 50 of each a day.
+      prioritySupport: true,
       limits: {
-        quiz_generation: { limit: 30, dailyLimit: null },
-        flashcard_generation: { limit: 30, dailyLimit: null },
-        exam_generation: { limit: 30, dailyLimit: null },
+        quiz_generation: { limit: 1500, dailyLimit: 50, fairUse: true },
+        flashcard_generation: { limit: 1500, dailyLimit: 50, fairUse: true },
+        exam_generation: { limit: 1500, dailyLimit: 50, fairUse: true },
       },
     },
   ] satisfies SitePlan[] as SitePlan[],
@@ -144,6 +158,10 @@ export const SITE = {
     week: "A short, intensive pass for exam week.",
     pro: "For a full course load, 30 days at a time.",
   } as Record<string, string>,
+
+  /** In every plan, Free included: listed on each plan's card. Not a plan
+   *  feature in the backend — nothing gates it. */
+  everyPlanIncludes: ["Notes sharing with classmates"],
 
   pricingNotes: [
     "Prices include taxes.",

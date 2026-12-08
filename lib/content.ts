@@ -7,8 +7,10 @@
 import { SITE } from "@/site.config";
 import {
   allowanceSentence,
+  fairUseNote,
   freePlan,
   freeTierNote,
+  hasFairUse,
   paidPlans,
   priceForPeriod,
   type SitePlan,
@@ -313,6 +315,27 @@ export function paidPlansPhrase(plans: SitePlan[]): string {
 }
 
 /**
+ * "What does Unlimited* mean?" — for each paid plan on fair use, from its
+ * limits (lib/plans.ts), so the numbers can't drift from /pricing. None
+ * when no plan is on fair use.
+ */
+export function fairUseFaq(plans: SitePlan[]): FaqItem[] {
+  const fair = paidPlans(plans).filter(hasFairUse);
+  if (fair.length === 0) return [];
+  const names = fair.map((plan) => plan.name).join(" and ");
+  const note = fairUseNote(fair[0])!.replace(/^\*/, "");
+  const support = fair.some((plan) => plan.prioritySupport)
+    ? ` ${names} also includes priority support: email ${SITE.prioritySupportEmail} with [Pro] in the subject and it's answered first.`
+    : "";
+  return [
+    {
+      q: `What does "Unlimited*" mean on ${names}?`,
+      a: `${names} has no monthly cap on quizzes, flashcard decks or practice exams. ${note} If you reach it, you can keep studying with chat and notes, and make more after midnight.${support}`,
+    },
+  ];
+}
+
+/**
  * The full FAQ, as shown on /faq and marked up there as FAQPage. Answers
  * that state a price or a limit are built from the plans the page read
  * (lib/plans.ts), so they can't drift from /pricing.
@@ -350,6 +373,7 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
           },
         ]
       : []),
+    ...fairUseFaq(plans),
     {
       q: "How does paying for a plan work?",
       a: `You pay once for one period of a plan${paid ? `: ${paid}` : ""}. Prices include taxes. Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Nothing is charged again unless you choose to renew.`,
@@ -399,6 +423,7 @@ export function getPricingFaqs(plans: SitePlan[]): FaqItem[] {
           },
         ]
       : []),
+    ...fairUseFaq(plans),
     { q: "Do plans renew automatically?", a: answer("Do plans renew automatically?") },
     {
       q: "Which payment methods can I use?",

@@ -32,7 +32,7 @@ export async function GET() {
     "- Works in the browser on desktop, tablet and phone.",
     `- ${PRIVACY_CLAIM}`,
     ...(free ? [`- Free plan: ${allowanceSentence(free)}, no card required.`] : []),
-    ...paidPlans(plans).map((plan) => `- ${plan.name} plan: ${priceForPeriod(plan)}.`),
+    ...paidPlans(plans).map((plan) => `- ${plan.name} plan: ${priceForPeriod(plan)}: ${allowanceSentence(plan)}${plan.prioritySupport ? ", priority support" : ""}.`),
     "- Prices are in INR and include taxes. Payments go through Razorpay. Plans don't renew automatically: each payment covers one period.",
     ...(SITE.showDisambiguation ? [`- ${SITE.disambiguation}`] : []),
     "",
