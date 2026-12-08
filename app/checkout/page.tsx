@@ -41,6 +41,7 @@ import {
 } from "@/lib/services";
 import type { RazorpayPaymentResponse } from "@/types/razorpay";
 import { cn } from "@/lib/utils";
+import { fairUseNote, limitItems, perkItems, readPlanFeatures } from "@/lib/plans";
 
 /* ─── /checkout?planId=…&currency=…&returnTo=…&order=… ───
    One payment for one period of a package. The package, its price and
@@ -853,11 +854,12 @@ function CheckoutPageInner() {
   const startsOn = purchase?.kind === "renew" ? formatDate(purchase.startsAt) : null;
   // Feature limits run per the package's own period.
   const featurePeriod = listed ? intervalLabel(listed.billingInterval, listed.billingIntervalCount ?? 1, listed.durationDays) : periodLabel(pkg.durationDays);
+  // Said the way /pricing says it (lib/plans.ts): "Unlimited*" with its fair-use note, or the counts.
+  const included = readPlanFeatures(listed?.planFeatures);
+  const fairUse = fairUseNote(included);
   const features = [
     ...(pkg.features ?? []),
-    ...(listed?.planFeatures ?? [])
-      .filter((f) => f.enabled && typeof f.limit === "number")
-      .map((f) => `${f.limit} ${f.featureKey.replace(/_/g, " ")} / ${featurePeriod}`),
+    ...(listed ? [...limitItems(included, { per: featurePeriod }), ...perkItems(included)] : []),
   ];
 
   return (
@@ -983,6 +985,7 @@ function CheckoutPageInner() {
                   </li>
                 ))}
               </ul>
+              {fairUse ? <p className="mt-4 max-w-[30rem] text-xs leading-relaxed text-ink-muted">{fairUse}</p> : null}
             </>
           ) : null}
           <p className={cn("max-w-[30rem] text-[14px] leading-[1.65] text-ink-muted", features.length > 0 && "mt-8 border-t border-line pt-5")}>

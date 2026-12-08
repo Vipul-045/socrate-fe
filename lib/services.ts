@@ -21,7 +21,11 @@ export interface PlanFeature {
   featureId?: string;
   featureKey: string;
   enabled: boolean;
-  limit: number;
+  limit: number | null;
+  /** Per day, on top of `limit`. */
+  dailyLimit?: number | null;
+  /** "Unlimited*": only dailyLimit applies (lib/plans.ts readPlanFeatures). */
+  fairUse?: boolean;
 }
 
 export interface MemberPlan {

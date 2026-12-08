@@ -22,6 +22,8 @@ export type PlansResult = { plans: SitePlan[]; source: "api" | "config" };
 /* ─── Reading the API ─── */
 
 const LIMIT_KEYS: PlanLimitKey[] = ["quiz_generation", "flashcard_generation", "exam_generation"];
+/** The backend's catalog feature for priority support (FeaturesKey.PrioritySupport). */
+const PRIORITY_SUPPORT_KEY = "priority_support";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -37,21 +39,36 @@ function normalise(raw: unknown): SitePlan | null {
   if (typeof durationDays !== "number" || !Number.isInteger(durationDays) || durationDays <= 0) return null;
   if (isActive === false) return null;
 
+  const { limits, prioritySupport } = readPlanFeatures(planFeatures);
+
+  // "Most popular" is the site's choice (SITE.featuredPlanId), not the API's isPopular flag.
+  return { id: _id, name: name.trim(), price, currency, durationDays, limits, prioritySupport, popular: _id === SITE.featuredPlanId };
+}
+
+/**
+ * A package's planFeatures (GET /MShip/plan) as the site uses them: its
+ * quiz / deck / exam limits, fair use included, and whether it has priority
+ * support. Shared by /pricing and /checkout, so both say the same thing.
+ */
+export function readPlanFeatures(planFeatures: unknown): Pick<SitePlan, "limits" | "prioritySupport"> {
   const limits: SitePlan["limits"] = {};
+  let prioritySupport = false;
   if (Array.isArray(planFeatures)) {
     for (const feature of planFeatures) {
       if (!isRecord(feature) || feature.enabled !== true) continue;
+      if (feature.featureKey === PRIORITY_SUPPORT_KEY) prioritySupport = true;
       const key = feature.featureKey as PlanLimitKey;
       if (!LIMIT_KEYS.includes(key) || typeof feature.limit !== "number") continue;
+      const dailyLimit = typeof feature.dailyLimit === "number" ? feature.dailyLimit : null;
       limits[key] = {
         limit: feature.limit,
-        dailyLimit: typeof feature.dailyLimit === "number" ? feature.dailyLimit : null,
+        dailyLimit,
+        // Fair use without a day's cap would be truly unlimited: the backend treats it as an ordinary limit.
+        fairUse: feature.fairUse === true && dailyLimit !== null,
       };
     }
   }
-
-  // "Most popular" is the site's choice (SITE.featuredPlanId), not the API's isPopular flag.
-  return { id: _id, name: name.trim(), price, currency, durationDays, limits, popular: _id === SITE.featuredPlanId };
+  return { limits, prioritySupport };
 }
 
 const byPrice = (a: SitePlan, b: SitePlan) => a.price - b.price || a.durationDays - b.durationDays;
@@ -76,7 +93,7 @@ function reportDrift(plans: SitePlan[]) {
       differences.push(`${configured?.name ?? id}: ${live ? "not in fallbackPlans" : "not returned by the API"}`);
       continue;
     }
-    for (const field of ["name", "price", "durationDays", "popular"] as const) {
+    for (const field of ["name", "price", "durationDays", "popular", "prioritySupport"] as const) {
       if (live[field] !== configured[field]) {
         differences.push(`${live.name}.${field}: API ${JSON.stringify(live[field])}, config ${JSON.stringify(configured[field])}`);
       }
@@ -168,29 +185,84 @@ function counted(key: PlanLimitKey, n: number) {
   return `${n} ${n === 1 ? NOUNS[key][0] : NOUNS[key][1]}`;
 }
 
-/** ["10 quizzes", "10 flashcard decks", …], with any daily cap: "70 quizzes (up to 10 a day)". */
-export function limitItems(plan: SitePlan): string[] {
-  return LIMIT_KEYS.flatMap((key) => {
-    const limit = plan.limits[key];
-    if (!limit) return [];
-    const daily = limit.dailyLimit !== null && limit.dailyLimit < limit.limit ? ` (up to ${limit.dailyLimit} a day)` : "";
-    return [`${counted(key, limit.limit)}${daily}`];
-  });
-}
+/** "Unlimited*": the mark every fair-use allowance carries; fairUseNote says what the * means. */
+export const UNLIMITED = "Unlimited*";
 
-/** "10 quizzes, 10 flashcard decks and 2 practice exams" */
-export function limitsPhrase(plan: SitePlan): string {
-  const parts = LIMIT_KEYS.flatMap((key) => {
-    const limit = plan.limits[key];
-    return limit ? [counted(key, limit.limit)] : [];
-  });
+function listOf(parts: string[]) {
   if (parts.length <= 1) return parts.join("");
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-/** "10 quizzes, 10 flashcard decks and 2 practice exams every 30 days" */
+const isFair = (plan: Pick<SitePlan, "limits">, key: PlanLimitKey) => plan.limits[key]?.fairUse === true;
+
+/** Whether any of the plan's quizzes, decks or exams are on fair use. */
+export function hasFairUse(plan: Pick<SitePlan, "limits">): boolean {
+  return LIMIT_KEYS.some((key) => isFair(plan, key));
+}
+
+/**
+ * One line per kind: "10 quizzes", "70 quizzes (up to 10 a day)", or on fair
+ * use "Unlimited* quizzes". `per` adds the period to counted ones, for pages
+ * without a period heading: "70 quizzes / 7 days (up to 10 a day)".
+ */
+export function limitItems(plan: Pick<SitePlan, "limits">, { per }: { per?: string } = {}): string[] {
+  return LIMIT_KEYS.flatMap((key) => {
+    const limit = plan.limits[key];
+    if (!limit) return [];
+    if (limit.fairUse) return [`${UNLIMITED} ${NOUNS[key][1]}`];
+    const daily = limit.dailyLimit !== null && limit.dailyLimit < limit.limit ? ` (up to ${limit.dailyLimit} a day)` : "";
+    return [`${counted(key, limit.limit)}${per ? ` / ${per}` : ""}${daily}`];
+  });
+}
+
+/** "10 quizzes, 10 flashcard decks and 2 practice exams", or on fair use
+ *  "unlimited* quizzes, flashcard decks and practice exams". */
+export function limitsPhrase(plan: SitePlan): string {
+  const fair = LIMIT_KEYS.filter((key) => plan.limits[key] && isFair(plan, key));
+  const parts = [
+    ...(fair.length ? [`${UNLIMITED.toLowerCase()} ${listOf(fair.map((key) => NOUNS[key][1]))}`] : []),
+    ...LIMIT_KEYS.flatMap((key) => {
+      const limit = plan.limits[key];
+      return limit && !limit.fairUse ? [counted(key, limit.limit)] : [];
+    }),
+  ];
+  return listOf(parts);
+}
+
+/** "10 quizzes, 10 flashcard decks and 2 practice exams every 30 days";
+ *  on fair use, no period: "unlimited* quizzes, … (fair use: up to 50 of each a day)". */
 export function allowanceSentence(plan: SitePlan): string {
+  if (LIMIT_KEYS.every((key) => !plan.limits[key] || isFair(plan, key)) && hasFairUse(plan)) {
+    const cap = fairUseCap(plan);
+    return `${limitsPhrase(plan)}${cap !== null ? ` (fair use: up to ${cap} of each a day)` : ""}`;
+  }
   return `${limitsPhrase(plan)} every ${periodText(plan.durationDays)}`;
+}
+
+/** The lowest fair-use daily cap on the plan, or null without fair use. */
+function fairUseCap(plan: Pick<SitePlan, "limits">): number | null {
+  const caps = LIMIT_KEYS.flatMap((key) => {
+    const limit = plan.limits[key];
+    return limit?.fairUse && limit.dailyLimit !== null ? [limit.dailyLimit] : [];
+  });
+  return caps.length ? Math.min(...caps) : null;
+}
+
+/** "*Fair use: up to 50 quizzes, 50 flashcard decks and 50 practice exams a
+ *  day per account, to keep Socrate fast for everyone." — shown wherever the
+ *  plan says Unlimited*. Null without fair use. */
+export function fairUseNote(plan: Pick<SitePlan, "limits">): string | null {
+  const parts = LIMIT_KEYS.flatMap((key) => {
+    const limit = plan.limits[key];
+    return limit?.fairUse && limit.dailyLimit !== null ? [counted(key, limit.dailyLimit)] : [];
+  });
+  if (!parts.length) return null;
+  return `*Fair use: up to ${listOf(parts)} a day per account, to keep Socrate fast for everyone. The count resets at midnight (IST).`;
+}
+
+/** What a plan includes beyond its limits: notes sharing (every plan), priority support. */
+export function perkItems(plan: Pick<SitePlan, "prioritySupport">): string[] {
+  return [...SITE.everyPlanIncludes, ...(plan.prioritySupport ? ["Priority support"] : [])];
 }
 
 /**

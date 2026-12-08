@@ -8,9 +8,12 @@
 import { Container, MonoLabel, PageHeader, Section } from "@/components/site/primitives";
 import {
   allowanceSentence,
+  fairUseNote,
   formatINR,
   freePlan,
+  hasFairUse,
   limitItems,
+  perkItems,
   periodText,
   planTaglineFor,
   type SitePlan,
@@ -49,6 +52,8 @@ function FeatureList({ heading, items, strong }: { heading: string; items: strin
 function Column({ plan }: { plan: SitePlan }) {
   const isFree = plan.price === 0;
   const period = periodText(plan.durationDays);
+  // Visible under the list, never behind a tooltip: what "Unlimited*" means.
+  const fairUse = fairUseNote(plan);
 
   return (
     <div
@@ -74,10 +79,11 @@ function Column({ plan }: { plan: SitePlan }) {
       <div className="mt-[26px] min-w-0 md:mt-0 lg:mt-[26px]">
         <PlanAction plan={{ id: plan.id, name: plan.name, price: plan.price }} highlighted={plan.popular} />
         <FeatureList
-          heading={isFree ? `Every ${period}` : `Over ${period}`}
-          items={limitItems(plan)}
+          heading={hasFairUse(plan) ? `For ${period}` : isFree ? `Every ${period}` : `Over ${period}`}
+          items={[...limitItems(plan), ...perkItems(plan)]}
           strong={plan.popular}
         />
+        {fairUse ? <p className="mt-4 text-xs leading-relaxed text-ink-muted">{fairUse}</p> : null}
       </div>
     </div>
   );
