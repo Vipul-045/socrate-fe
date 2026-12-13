@@ -138,3 +138,54 @@ export function launchPillCopy({ cap, claimed, remaining }: LaunchSpots): Launch
     meter: { total: PILL_SEATS, filled: Math.min(PILL_SEATS, Math.floor((claimed / cap) * PILL_SEATS)) },
   };
 }
+
+/* ─── With or without the counter ───
+   The endpoint's answer, read three ways: numbers to show ("shown"), a
+   deliberate no — off, full, ended ("off") — or nothing usable ("unknown":
+   no endpoint, an error, an answer that doesn't add up). With the site's
+   flag on (lib/offers.ts), "unknown" shows the offer without numbers. */
+
+export type OfferAnswer = { kind: "shown"; spots: LaunchSpots } | { kind: "off" } | { kind: "unknown" };
+
+export function readOfferAnswer(body: unknown, now: number = Date.now()): OfferAnswer {
+  const spots = readLaunchSpots(body, now);
+  if (spots) return { kind: "shown", spots };
+  if (!isRecord(body)) return { kind: "unknown" };
+  if (body.enabled === false) return { kind: "off" };
+  const { cap, claimed, remaining, endsAt } = body;
+  // Full: only when the numbers say so consistently.
+  if (isCount(cap) && isCount(claimed) && isCount(remaining) && cap > 0 && claimed === cap && remaining === 0) return { kind: "off" };
+  // Ended: only with a real date in the past.
+  if (typeof endsAt === "string" && !Number.isNaN(Date.parse(endsAt)) && Date.parse(endsAt) <= now) return { kind: "off" };
+  return { kind: "unknown" };
+}
+
+export interface LaunchCodeCopy {
+  /** Pill: "Launch offer" tag (from 640px), "Launch" below. */
+  tag: string;
+  tagShort: string;
+  /** Pill: "Pro free with code EARLYUSERS100". */
+  text: string;
+  /** Pill under 640px: "Pro free · EARLYUSERS100". */
+  textShort: string;
+  /** Pill's accessible name. */
+  label: string;
+  /** Panel: eyebrow, headline and subline. */
+  eyebrow: string;
+  headline: [string, string];
+  subline: string;
+}
+
+/** The offer with no numbers: everything said comes from the code alone. */
+export function launchCodeCopy(code: string): LaunchCodeCopy {
+  return {
+    tag: "Launch offer",
+    tagShort: "Launch",
+    text: `Pro free with code ${code}`,
+    textShort: `Pro free · ${code}`,
+    label: `Launch offer: Pro free with code ${code}. See pricing.`,
+    eyebrow: "Launch offer",
+    headline: ["100%", "off"],
+    subline: "Pro free for early users",
+  };
+}

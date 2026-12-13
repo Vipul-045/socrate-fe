@@ -69,7 +69,7 @@ export function PlanAction({
   const router = useRouter();
   // The same read as the offer panel (hooks/use-launch-spots.ts): no code once it's off, full or ended.
   const offer = useLaunchSpots();
-  const coupon = offerCoupon && offer.status === "shown" ? offerCoupon : null;
+  const coupon = offerCoupon && (offer.status === "shown" || offer.status === "code") ? offerCoupon : null;
 
   // The backend only returns a membership when it's active.
   const currentPlan = membership?.plan ?? null;

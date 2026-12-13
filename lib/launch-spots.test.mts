@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { launchPillCopy, launchSeats, launchSpotsCopy, readLaunchSpots } from "./launch-spots.ts";
+import { launchCodeCopy, launchPillCopy, launchSeats, launchSpotsCopy, readLaunchSpots, readOfferAnswer } from "./launch-spots.ts";
 
 const NOW = Date.parse("2026-12-13T12:00:00Z");
 const answer = (over: Record<string, unknown> = {}) => ({
@@ -134,4 +134,31 @@ test("pill: the 10-block meter, scaled and rounded down", () => {
   assert.deepEqual(launchPillCopy(spots(46)).meter, { total: 10, filled: 9 });
   assert.deepEqual(launchPillCopy(spots(49)).meter, { total: 10, filled: 9 }); // never full while a spot is open
   assert.deepEqual(launchPillCopy(spots(50, 100)).meter, { total: 10, filled: 5 });
+});
+
+test("answers: numbers, a deliberate no, or nothing usable", () => {
+  assert.equal(readOfferAnswer(answer(), NOW).kind, "shown");
+  // Off, full, ended: the offer hides even with the flag on.
+  assert.equal(readOfferAnswer(answer({ enabled: false }), NOW).kind, "off");
+  assert.equal(readOfferAnswer({ enabled: false }, NOW).kind, "off");
+  assert.equal(readOfferAnswer(answer({ claimed: 50, remaining: 0 }), NOW).kind, "off");
+  assert.equal(readOfferAnswer(answer({ endsAt: "2026-12-01T00:00:00Z" }), NOW).kind, "off");
+  // Nothing usable: shown without numbers (when the flag is on).
+  for (const body of [null, undefined, "Not Found", {}, { message: "Cannot GET" }, answer({ remaining: 37 }), answer({ cap: "50" }), answer({ endsAt: "nope" })]) {
+    assert.equal(readOfferAnswer(body, NOW).kind, "unknown", JSON.stringify(body));
+  }
+});
+
+test("without numbers: copy says no number at all", () => {
+  const copy = launchCodeCopy("EARLYUSERS100");
+  assert.equal(copy.text, "Pro free with code EARLYUSERS100");
+  assert.equal(copy.textShort, "Pro free · EARLYUSERS100");
+  assert.equal(copy.tag, "Launch offer");
+  assert.equal(copy.tagShort, "Launch");
+  assert.equal(copy.label, "Launch offer: Pro free with code EARLYUSERS100. See pricing.");
+  assert.deepEqual(copy.headline, ["100%", "off"]);
+  assert.equal(copy.subline, "Pro free for early users");
+  // No count, cap, "left" or "claimed" anywhere (the code's own digits aside).
+  const words = [copy.tag, copy.tagShort, copy.text.replace("EARLYUSERS100", ""), copy.textShort.replace("EARLYUSERS100", ""), copy.label.replace("EARLYUSERS100", ""), copy.eyebrow, ...copy.headline, copy.subline].join(" ");
+  assert.doesNotMatch(words.replace("100%", ""), /\d|left|claimed/);
 });

@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 import { api } from "@/lib/Api";
-import { LAUNCH_SPOTS_ENDPOINT, LAUNCH_SPOTS_POLL_MS, readLaunchSpots, type LaunchSpots } from "@/lib/launch-spots";
+import { LAUNCH_SPOTS_ENDPOINT, LAUNCH_SPOTS_POLL_MS, readOfferAnswer, type LaunchSpots } from "@/lib/launch-spots";
+import { LAUNCH_OFFER_ENABLED } from "@/lib/offers";
 
 /* ─── The launch offer's counter, shared ───
    One store for the whole tab: the hero's pill and the Pro card's panel
@@ -13,14 +14,24 @@ import { LAUNCH_SPOTS_ENDPOINT, LAUNCH_SPOTS_POLL_MS, readLaunchSpots, type Laun
    30 s and only while the tab is visible; when the last one unmounts, the
    timer stops and any read in flight is aborted.
 
-   "hidden": the offer is off, full, ended, invalid, or the read failed —
-   whoever shows it renders nothing. */
+   The site's switch is LAUNCH_OFFER_ENABLED (lib/offers.ts):
+     "shown"   the counter, from the backend's numbers;
+     "code"    the offer without numbers: the endpoint isn't there (404),
+               fails, or answers with nothing usable. Still read every 30 s,
+               so the counter replaces it by itself once the backend answers;
+     "hidden"  the backend says the offer is off, full or ended — or the
+               switch is off, in which case nothing is ever fetched. */
 
-export type LaunchSpotsView = { status: "loading" } | { status: "hidden" } | { status: "shown"; spots: LaunchSpots };
+export type LaunchSpotsView =
+  | { status: "loading" }
+  | { status: "hidden" }
+  | { status: "code" }
+  | { status: "shown"; spots: LaunchSpots };
 
 const LOADING: LaunchSpotsView = { status: "loading" };
+const OFF: LaunchSpotsView = { status: "hidden" };
 
-let view: LaunchSpotsView = LOADING;
+let view: LaunchSpotsView = LAUNCH_OFFER_ENABLED ? LOADING : OFF;
 let lastRead = 0;
 let controller: AbortController | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,11 +58,12 @@ async function load() {
   try {
     const body = await api.get<unknown>(LAUNCH_SPOTS_ENDPOINT, { signal: own.signal, cache: "no-store" });
     if (own.signal.aborted) return;
-    const spots = readLaunchSpots(body);
-    set(spots ? { status: "shown", spots } : { status: "hidden" });
+    const answer = readOfferAnswer(body);
+    set(answer.kind === "shown" ? { status: "shown", spots: answer.spots } : answer.kind === "off" ? OFF : { status: "code" });
   } catch {
     if (own.signal.aborted) return;
-    set({ status: "hidden" });
+    // No endpoint (404) or no answer: the offer, without numbers.
+    set({ status: "code" });
   }
   schedule(LAUNCH_SPOTS_POLL_MS);
 }
@@ -80,6 +92,8 @@ function stop() {
 }
 
 function subscribe(listener: () => void) {
+  // Switched off: nothing to read, ever.
+  if (!LAUNCH_OFFER_ENABLED) return () => undefined;
   listeners.add(listener);
   if (listeners.size === 1) start();
   return () => {
@@ -90,5 +104,5 @@ function subscribe(listener: () => void) {
 
 /** The offer's counter: loading until the first answer (and in the server render). */
 export function useLaunchSpots(): LaunchSpotsView {
-  return useSyncExternalStore(subscribe, () => view, () => LOADING);
+  return useSyncExternalStore(subscribe, () => view, () => (LAUNCH_OFFER_ENABLED ? LOADING : OFF));
 }

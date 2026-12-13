@@ -3,17 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useLaunchSpots } from "@/hooks/use-launch-spots";
-import { launchSeats, launchSpotsCopy, type LaunchSpots as Spots } from "@/lib/launch-spots";
+import { launchCodeCopy, launchSeats, launchSpotsCopy, type LaunchSpots as Spots } from "@/lib/launch-spots";
 import { cn } from "@/lib/utils";
 
 /* ─── Launch spots on the Pro card ───
    An ink offer panel between Pro's price and its button: "100% off", who
    it's for, and one seat per spot, filled as they're claimed. Read through
    the shared store (hooks/use-launch-spots.ts): on load, then every 30 s
-   while the tab is visible. Until the first
-   answer, a skeleton panel of the same size holds the space; an answer
-   that's off, full, ended, invalid or an error renders nothing at all (the
-   margins live on this block, so no gap is left either).
+   while the tab is visible. Until the first answer, a skeleton the size of
+   the panel without numbers holds the space. Without a counter from the
+   backend (404, error, nothing usable) the panel shows the offer and its
+   code, no numbers (lib/offers.ts); an answer that says off, full or ended
+   renders nothing at all (the margins live on this block, so no gap is left
+   either).
 
    Every row has a fixed height, so the skeleton, the panel and its updates
    never move what's below. */
@@ -34,6 +36,8 @@ const rows = {
   top: "flex h-6 items-center justify-between gap-3",
   headline: "mt-5 h-[42px] min-[400px]:h-[53px]",
   subline: "mt-3 h-[2.9em] text-base leading-[1.45] min-[400px]:text-[17px]",
+  // Without numbers: one line ("Pro free for early users").
+  sublineCode: "mt-3 h-[1.45em] text-base leading-[1.45] min-[400px]:text-[17px]",
   seats: "mt-6 grid grid-flow-col grid-rows-2 gap-[3px]",
   footer: "mt-4 flex h-5 items-center justify-between gap-1.5 text-sm leading-5",
   couponLabel: "mt-5 flex h-5 items-center text-sm leading-5",
@@ -48,8 +52,34 @@ export function LaunchSpots({ className, coupon }: { className?: string; /** A c
 
   // The code goes with the panel: off, full or ended, neither is shown.
   if (view.status === "hidden") return null;
-  if (view.status === "loading") return <Skeleton className={className} coupon={!!coupon} />;
+  // Sized as the panel without numbers: what shows while the backend has no
+  // counter, so today's panel lands without moving the button.
+  if (view.status === "loading") return coupon ? <Skeleton className={className} /> : null;
+  // No counter from the backend (lib/offers.ts): the offer and its code, no numbers.
+  if (view.status === "code") return coupon ? <CodePanel className={className} code={coupon} /> : null;
   return <OfferPanel className={className} spots={view.spots} coupon={coupon} />;
+}
+
+/** The offer without numbers: no seats, nothing left or claimed. */
+function CodePanel({ code, className }: { code: string; className?: string }) {
+  const copy = launchCodeCopy(code);
+  return (
+    <div className={cn(panel, className)} style={panelGlow} data-testid="launch-spots" data-mode="code">
+      <div className={rows.top}>
+        <span className={cn(eyebrow, "text-[#faf9f6]/60")}>{copy.eyebrow}</span>
+      </div>
+
+      <div className={rows.headline}>
+        <p className="font-sans text-[44px] font-medium leading-[0.95] tracking-[-0.03em] min-[400px]:text-[56px]">
+          {copy.headline[0]} <span className="text-[#faf9f6]/70">{copy.headline[1]}</span>
+        </p>
+      </div>
+
+      <p className={cn(rows.sublineCode, "text-[#faf9f6]/75")}>{copy.subline}</p>
+
+      <CouponTicket code={code} />
+    </div>
+  );
 }
 
 function OfferPanel({ spots, className, coupon }: { spots: Spots; className?: string; coupon?: string }) {
@@ -257,40 +287,26 @@ function CouponTicket({ code }: { code: string }) {
   );
 }
 
-function Skeleton({ className, coupon }: { className?: string; coupon?: boolean }) {
+function Skeleton({ className }: { className?: string }) {
   const bar = "rounded-sm bg-[#faf9f6]/10";
   return (
     <div className={cn(panel, className)} style={panelGlow} aria-hidden="true" data-testid="launch-spots-skeleton">
       <div className="animate-pulse motion-reduce:animate-none">
         <div className={rows.top}>
           <div className={cn(bar, "h-2.5 w-24")} />
-          <div className="h-6 w-16 rounded-full border border-[#faf9f6]/10" />
         </div>
         <div className={cn(rows.headline, "flex items-center")}>
           <div className={cn(bar, "h-9 w-40 min-[400px]:h-11 min-[400px]:w-52")} />
         </div>
-        <div className={cn(rows.subline, "flex flex-col justify-around")}>
-          <div className={cn(bar, "h-3.5 w-44 max-w-full")} />
-          <div className={cn(bar, "h-3.5 w-52 max-w-full")} />
+        <div className={cn(rows.sublineCode, "flex items-center")}>
+          <div className={cn(bar, "h-3.5 w-48 max-w-full")} />
         </div>
-        {coupon ? (
-          <>
-            <div className={rows.couponLabel}>
-              <div className={cn(bar, "h-3 w-16")} />
-            </div>
-            <div className={rows.coupon}>
-              <div className="flex-1 rounded-xl border border-dashed border-[#faf9f6]/10" />
-              <div className="w-[76px] rounded-xl border border-[#faf9f6]/10" />
-            </div>
-          </>
-        ) : null}
-        <div className={cn(rows.seats, "grid-cols-1")}>
-          <div className={cn(bar, "h-[3px] rounded-[1px]")} />
-          <div className={cn(bar, "h-[3px] rounded-[1px]")} />
+        <div className={rows.couponLabel}>
+          <div className={cn(bar, "h-3 w-16")} />
         </div>
-        <div className={rows.footer}>
-          <div className={cn(bar, "h-3 w-28")} />
-          <div className={cn(bar, "h-3 w-20")} />
+        <div className={rows.coupon}>
+          <div className="flex-1 rounded-xl border border-dashed border-[#faf9f6]/10" />
+          <div className="w-[76px] rounded-xl border border-[#faf9f6]/10" />
         </div>
       </div>
     </div>

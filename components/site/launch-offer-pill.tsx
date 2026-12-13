@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import { useLaunchSpots } from "@/hooks/use-launch-spots";
-import { launchPillCopy, type LaunchSpots } from "@/lib/launch-spots";
+import { launchCodeCopy, launchPillCopy, type LaunchSpots } from "@/lib/launch-spots";
+import { LAUNCH_OFFER_CODE } from "@/lib/offers";
 import { cn } from "@/lib/utils";
 
 /* ─── The launch offer, above the hero's eyebrow ───
    An ink pill in the Pro card's offer-panel finish (warm corner glow, 1px
    cream inner border), linking to Pro on /pricing. Numbers from the shared
-   store (hooks/use-launch-spots.ts), the same read /pricing makes.
+   store (hooks/use-launch-spots.ts), the same read /pricing makes; without
+   a counter from the backend, the offer and its code alone (lib/offers.ts).
 
    Space: the server paints an invisible slot of the pill's height plus the
    28px below it, so the hero doesn't move when the pill arrives. The hero's
@@ -30,38 +32,66 @@ export function LaunchOfferPill() {
       style={{ height: off ? "var(--pill-room)" : "calc(2.5rem + 28px)" }}
       data-testid="launch-pill-slot"
     >
-      {view.status === "shown" ? <Pill spots={view.spots} /> : null}
+      {view.status === "shown" ? <Pill spots={view.spots} /> : view.status === "code" ? <CodePill code={LAUNCH_OFFER_CODE} /> : null}
     </div>
   );
 }
 
-function Pill({ spots }: { spots: LaunchSpots }) {
-  const copy = launchPillCopy(spots);
-  // Fades in and rises 6px once the numbers are here (instant under reduced motion).
+/** Fades in and rises 6px once the answer is here (instant under reduced motion). */
+function useEntered() {
   const [entered, setEntered] = useState(false);
   useEffect(() => {
     const frame = requestAnimationFrame(() => setEntered(true));
     return () => cancelAnimationFrame(frame);
   }, []);
+  return entered;
+}
+
+const pillClass = (entered: boolean) =>
+  cn(
+    "group inline-flex h-10 min-w-0 max-w-full items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-[15px] leading-none text-[#faf9f6]",
+    "shadow-[inset_0_0_0_1px_rgb(250_249_246/0.1)] hover:bg-ink-hover hover:shadow-[inset_0_0_0_1px_rgb(250_249_246/0.2)]",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
+    "motion-safe:transition-[opacity,transform,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-calm",
+    entered ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
+  );
+
+function Tag({ long, short }: { long: string; short: string }) {
+  return (
+    <span className="shrink-0 rounded-full bg-[#faf9f6] px-2.5 py-1 font-mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.14em] text-ink">
+      <span className="hidden sm:inline">{long}</span>
+      <span className="sm:hidden">{short}</span>
+    </span>
+  );
+}
+
+const Arrow = () => (
+  <span aria-hidden="true" className="shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5">
+    →
+  </span>
+);
+
+/** No counter from the backend (lib/offers.ts): the offer and its code, no numbers. */
+function CodePill({ code }: { code: string }) {
+  const copy = launchCodeCopy(code);
+  const entered = useEntered();
+  return (
+    <Link href="/pricing#pro" aria-label={copy.label} data-testid="launch-pill" data-mode="code" style={glow} className={pillClass(entered)}>
+      <Tag long={copy.tag} short={copy.tagShort} />
+      <span className="hidden whitespace-nowrap sm:inline">{copy.text}</span>
+      <span className="min-w-0 truncate sm:hidden">{copy.textShort}</span>
+      <Arrow />
+    </Link>
+  );
+}
+
+function Pill({ spots }: { spots: LaunchSpots }) {
+  const copy = launchPillCopy(spots);
+  const entered = useEntered();
 
   return (
-    <Link
-      href="/pricing#pro"
-      aria-label={copy.label}
-      data-testid="launch-pill"
-      style={glow}
-      className={cn(
-        "group inline-flex h-10 min-w-0 max-w-full items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-[15px] leading-none text-[#faf9f6]",
-        "shadow-[inset_0_0_0_1px_rgb(250_249_246/0.1)] hover:bg-ink-hover hover:shadow-[inset_0_0_0_1px_rgb(250_249_246/0.2)]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
-        "motion-safe:transition-[opacity,transform,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-calm",
-        entered ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0",
-      )}
-    >
-      <span className="shrink-0 rounded-full bg-[#faf9f6] px-2.5 py-1 font-mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.14em] text-ink">
-        <span className="hidden sm:inline">{copy.tag}</span>
-        <span className="sm:hidden">{copy.tagShort}</span>
-      </span>
+    <Link href="/pricing#pro" aria-label={copy.label} data-testid="launch-pill" style={glow} className={pillClass(entered)}>
+      <Tag long={copy.tag} short={copy.tagShort} />
 
       <span className="hidden whitespace-nowrap sm:inline">{copy.text}</span>
       <span className="min-w-0 truncate sm:hidden">{copy.textShort}</span>
@@ -81,9 +111,7 @@ function Pill({ spots }: { spots: LaunchSpots }) {
         <span className="whitespace-nowrap tabular-nums text-[#faf9f6]/70">{copy.left}</span>
       </span>
 
-      <span aria-hidden="true" className="shrink-0 motion-safe:transition-transform motion-safe:duration-200 group-hover:translate-x-0.5">
-        →
-      </span>
+      <Arrow />
     </Link>
   );
 }
