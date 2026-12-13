@@ -130,10 +130,11 @@ export const SITE = {
       currency: "INR",
       durationDays: 30,
       popular: true,
+      // As set by the backend's scripts/set_pro_limits.ts.
       limits: {
-        quiz_generation: { limit: 30, dailyLimit: null },
-        flashcard_generation: { limit: 30, dailyLimit: null },
-        exam_generation: { limit: 30, dailyLimit: null },
+        quiz_generation: { limit: 300, dailyLimit: 15 },
+        flashcard_generation: { limit: 300, dailyLimit: 15 },
+        exam_generation: { limit: 90, dailyLimit: 5 },
       },
     },
   ] satisfies SitePlan[] as SitePlan[],
