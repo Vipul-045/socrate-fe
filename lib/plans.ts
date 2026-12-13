@@ -10,6 +10,7 @@
 import { cache } from "react";
 
 import { SITE, type PlanLimitKey, type SitePlan } from "@/site.config";
+import { countedLimit, limitLine } from "@/lib/limit-copy";
 
 export type { SitePlan };
 
@@ -158,23 +159,15 @@ export function isoDuration(durationDays: number): string {
   return `P${durationDays}D`;
 }
 
-const NOUNS: Record<PlanLimitKey, [string, string]> = {
-  quiz_generation: ["quiz", "quizzes"],
-  flashcard_generation: ["flashcard deck", "flashcard decks"],
-  exam_generation: ["practice exam", "practice exams"],
-};
-
-function counted(key: PlanLimitKey, n: number) {
-  return `${n} ${n === 1 ? NOUNS[key][0] : NOUNS[key][1]}`;
-}
+// The wording is shared with the checkout (lib/limit-copy.ts).
+const counted = countedLimit;
 
 /** ["10 quizzes", "10 flashcard decks", …], with any daily cap: "70 quizzes (up to 10 a day)". */
 export function limitItems(plan: SitePlan): string[] {
   return LIMIT_KEYS.flatMap((key) => {
     const limit = plan.limits[key];
     if (!limit) return [];
-    const daily = limit.dailyLimit !== null && limit.dailyLimit < limit.limit ? ` (up to ${limit.dailyLimit} a day)` : "";
-    return [`${counted(key, limit.limit)}${daily}`];
+    return [limitLine(key, limit.limit, limit.dailyLimit)];
   });
 }
 

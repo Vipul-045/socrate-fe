@@ -22,6 +22,8 @@ export interface PlanFeature {
   featureKey: string;
   enabled: boolean;
   limit: number;
+  /** At most this many a day, on top of `limit` (null or absent: no daily cap). */
+  dailyLimit?: number | null;
 }
 
 export interface MemberPlan {
