@@ -88,17 +88,7 @@ export const SITE = {
    * Set here rather than taken from the API's isPopular flag, which is on
    * Week (and the test plan). null: no plan is marked.
    */
-  featuredPlanId: (process.env.SITE_FEATURED_PLAN_ID?.trim() || "6a832dbb989e32b2e6169fff") as string | null,
-
-  /**
-   * The plan the launch offer ("free for the first 50 students") is shown
-   * on, by backend _id: Pro — the plan the backend grants when it's claimed
-   * (OFFER_LAUNCH_FREE_PLAN there). Whether the offer is on, and its
-   * numbers, come from the backend (lib/launch-offer.ts). A local backend:
-   * SITE_LAUNCH_OFFER_PLAN_ID (and SITE_FEATURED_PLAN_ID) in
-   * .env.development.local.
-   */
-  launchOfferPlanId: (process.env.SITE_LAUNCH_OFFER_PLAN_ID?.trim() || "6a832dbb989e32b2e6169fff") as string | null,
+  featuredPlanId: "6a832dbb989e32b2e6169fff" as string | null,
 
   /**
    * What GET /MShip/plan returned on 2026-12-02, for the public plans. Used
