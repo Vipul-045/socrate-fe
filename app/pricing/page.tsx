@@ -5,11 +5,14 @@ import { Pricing } from "@/components/landing/pricing/Pricing";
 import { Faq, FaqPointer } from "@/components/site/faq";
 import { JsonLd } from "@/components/site/json-ld";
 import { getPricingFaqs } from "@/lib/content";
+import { getOfferStateForPage } from "@/lib/launch-offer";
 import { getPublicPlans, paidPlans, priceForPeriod } from "@/lib/plans";
 import { pageMetadata, pricingJsonLd } from "@/lib/seo";
 
-// Plans are re-read from the API at most once an hour (lib/plans.ts).
-export const revalidate = 3600;
+// Rebuilt at most every 30 s, for the launch offer's counter
+// (lib/launch-offer.ts); plans are still re-read from the API at most once
+// an hour (lib/plans.ts caches them on their own).
+export const revalidate = 30;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { plans } = await getPublicPlans();
@@ -24,13 +27,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PricingPage() {
-  const { plans } = await getPublicPlans();
+  const [{ plans }, offer] = await Promise.all([getPublicPlans(), getOfferStateForPage()]);
   const faqs = getPricingFaqs(plans);
 
   return (
     <SiteShell>
       <JsonLd data={pricingJsonLd(plans, faqs)} />
-      <Pricing plans={plans} />
+      <Pricing plans={plans} offer={offer} />
       <Faq items={faqs} title="Pricing questions" description="Plans, payments and renewing." />
       <FaqPointer text="More questions about uploads, privacy or your account?" />
     </SiteShell>
