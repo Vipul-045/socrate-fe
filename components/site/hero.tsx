@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Container, MonoLabel } from "@/components/site/primitives";
 import { HeroScrollFade } from "@/components/motion/hero-scroll-fade";
+import { LaunchOfferPill } from "@/components/site/launch-offer-pill";
 import { RevealGroup, RevealItem } from "@/components/motion/reveal";
 import {
   HERO_HEADLINE,
@@ -28,12 +29,16 @@ export function Hero({
   return (
     <section
       id="top"
-      className="bg-paper pb-[clamp(3rem,6vw,4.5rem)] pt-[clamp(3.5rem,11vw,8.25rem)] [@media(max-height:500px)]:pt-12"
+      // The launch-offer pill's slot takes --pill-room of the top padding,
+      // and gives exactly that back when the offer is off (launch-offer-pill.tsx).
+      className="bg-paper pb-[clamp(3rem,6vw,4.5rem)] pt-[calc(clamp(3.5rem,11vw,8.25rem)-var(--pill-room))] [--pill-room:clamp(1rem,2.5vw,2.25rem)] [@media(max-height:500px)]:pt-[calc(3rem-var(--pill-room))]"
     >
       <Container>
         {/* One orchestrated entrance on first paint — CSS, so it doesn't wait
             for hydration — then the copy only eases back as you scroll. */}
         <HeroScrollFade className="mx-auto max-w-[880px] text-center">
+          <LaunchOfferPill />
+
           <MonoLabel className="animate-rise-in text-balance tracking-[0.12em] text-ink-soft sm:tracking-[0.16em]">
             Built so nothing goes over your head
           </MonoLabel>

@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { launchSeats, launchSpotsCopy, readLaunchSpots } from "./launch-spots.ts";
+import { launchPillCopy, launchSeats, launchSpotsCopy, readLaunchSpots } from "./launch-spots.ts";
 
 const NOW = Date.parse("2026-12-13T12:00:00Z");
 const answer = (over: Record<string, unknown> = {}) => ({
@@ -107,4 +107,31 @@ test("hidden: missing or invalid numbers", () => {
   ]) {
     assert.equal(readLaunchSpots(body, NOW), null, JSON.stringify(body));
   }
+});
+
+test("pill: copy, short copy and accessible name, every number from the API", () => {
+  const copy = launchPillCopy(spots(12));
+  assert.equal(copy.tag, "Launch offer");
+  assert.equal(copy.tagShort, "Launch");
+  assert.equal(copy.text, "Pro free for the first 50 students");
+  assert.equal(copy.textShort, "Pro free · 38 of 50 left");
+  assert.equal(copy.left, "38 left");
+  assert.equal(copy.label, "Launch offer: Pro free for the first 50 students, 38 spots left. See pricing.");
+  assert.equal(launchPillCopy(spots(49)).label, "Launch offer: Pro free for the first 50 students, 1 spot left. See pricing.");
+  assert.equal(launchPillCopy(spots(10, 100)).text, "Pro free for the first 100 students");
+  assert.equal(launchPillCopy(spots(10, 100)).textShort, "Pro free · 90 of 100 left");
+});
+
+test("pill: the pulsing dot from 20 left", () => {
+  assert.equal(launchPillCopy(spots(29)).urgent, false); // 21 left
+  assert.equal(launchPillCopy(spots(30)).urgent, true); // 20 left
+  assert.equal(launchPillCopy(spots(49)).urgent, true);
+});
+
+test("pill: the 10-block meter, scaled and rounded down", () => {
+  assert.deepEqual(launchPillCopy(spots(0)).meter, { total: 10, filled: 0 });
+  assert.deepEqual(launchPillCopy(spots(12)).meter, { total: 10, filled: 2 });
+  assert.deepEqual(launchPillCopy(spots(46)).meter, { total: 10, filled: 9 });
+  assert.deepEqual(launchPillCopy(spots(49)).meter, { total: 10, filled: 9 }); // never full while a spot is open
+  assert.deepEqual(launchPillCopy(spots(50, 100)).meter, { total: 10, filled: 5 });
 });

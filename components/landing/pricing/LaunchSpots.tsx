@@ -2,29 +2,21 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { api } from "@/lib/Api";
-import {
-  LAUNCH_SPOTS_ENDPOINT,
-  LAUNCH_SPOTS_POLL_MS,
-  launchSeats,
-  launchSpotsCopy,
-  readLaunchSpots,
-  type LaunchSpots as Spots,
-} from "@/lib/launch-spots";
+import { useLaunchSpots } from "@/hooks/use-launch-spots";
+import { launchSeats, launchSpotsCopy, type LaunchSpots as Spots } from "@/lib/launch-spots";
 import { cn } from "@/lib/utils";
 
 /* ─── Launch spots on the Pro card ───
    An ink offer panel between Pro's price and its button: "100% off", who
-   it's for, and one seat per spot, filled as they're claimed. Read from the
-   backend on load and every 30 s while the tab is visible. Until the first
+   it's for, and one seat per spot, filled as they're claimed. Read through
+   the shared store (hooks/use-launch-spots.ts): on load, then every 30 s
+   while the tab is visible. Until the first
    answer, a skeleton panel of the same size holds the space; an answer
    that's off, full, ended, invalid or an error renders nothing at all (the
    margins live on this block, so no gap is left either).
 
    Every row has a fixed height, so the skeleton, the panel and its updates
    never move what's below. */
-
-type View = { status: "loading" } | { status: "hidden" } | { status: "shown"; spots: Spots };
 
 /** The button's text colour: the panel's cream. */
 const CREAM = "#faf9f6";
@@ -48,54 +40,8 @@ const rows = {
 const eyebrow = "font-mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.14em]";
 
 export function LaunchSpots({ className }: { className?: string }) {
-  const [view, setView] = useState<View>({ status: "loading" });
-
-  useEffect(() => {
-    let controller: AbortController | null = null;
-    let timer: number | undefined;
-    let lastRead = 0;
-    let stopped = false;
-
-    const schedule = (delay: number) => {
-      window.clearTimeout(timer);
-      if (!stopped && document.visibilityState === "visible") {
-        timer = window.setTimeout(load, Math.max(0, delay));
-      }
-    };
-
-    async function load() {
-      controller?.abort();
-      const own = new AbortController();
-      controller = own;
-      lastRead = Date.now();
-      try {
-        const body = await api.get<unknown>(LAUNCH_SPOTS_ENDPOINT, { signal: own.signal, cache: "no-store" });
-        if (own.signal.aborted) return;
-        const spots = readLaunchSpots(body);
-        setView(spots ? { status: "shown", spots } : { status: "hidden" });
-      } catch {
-        if (own.signal.aborted) return;
-        setView({ status: "hidden" });
-      }
-      schedule(LAUNCH_SPOTS_POLL_MS);
-    }
-
-    // Paused while the tab is hidden; on return, read now if the last
-    // answer is 30 s old, otherwise when it will be.
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") schedule(lastRead + LAUNCH_SPOTS_POLL_MS - Date.now());
-      else window.clearTimeout(timer);
-    };
-
-    void load();
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => {
-      stopped = true;
-      window.clearTimeout(timer);
-      controller?.abort();
-      document.removeEventListener("visibilitychange", onVisibility);
-    };
-  }, []);
+  // Shared with the landing page's pill (hooks/use-launch-spots.ts).
+  const view = useLaunchSpots();
 
   if (view.status === "hidden") return null;
   if (view.status === "loading") return <Skeleton className={className} />;

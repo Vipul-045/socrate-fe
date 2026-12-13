@@ -53,8 +53,10 @@ function Column({ plan }: { plan: SitePlan }) {
 
   return (
     <div
+      // The landing page's launch-offer pill links here (/pricing#pro), clear of the sticky header.
+      id={plan.popular ? "pro" : undefined}
       className={cn(
-        "flex flex-col border-b border-line-strong px-0 py-[clamp(1.875rem,3.5vw,2.625rem)] md:grid md:grid-cols-2 md:gap-x-10 lg:flex lg:border-b-0 lg:px-[clamp(1.5rem,2.6vw,2.25rem)]",
+        "scroll-mt-24 flex flex-col border-b border-line-strong px-0 py-[clamp(1.875rem,3.5vw,2.625rem)] md:grid md:grid-cols-2 md:gap-x-10 lg:flex lg:border-b-0 lg:px-[clamp(1.5rem,2.6vw,2.25rem)]",
         // The last plan hands its bottom rule to the notes underneath, so
         // stacked layouts don't end on a double line.
         plan.popular ? "border-x bg-card px-6 sm:px-8" : "last:border-b-0",

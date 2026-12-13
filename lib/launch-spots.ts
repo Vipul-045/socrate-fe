@@ -100,3 +100,41 @@ export function launchSeats({ cap, claimed }: Pick<LaunchSpots, "cap" | "claimed
   // full offer never looks full.
   return { total: SCALED_SEATS, filled: Math.floor((claimed / cap) * SCALED_SEATS) };
 }
+
+/* ─── The landing page's pill ─── */
+
+/** Blocks in the pill's seat meter. */
+export const PILL_SEATS = 10;
+
+export interface LaunchPillCopy {
+  /** The cream tag: "Launch offer" from 640px, "Launch" below. */
+  tag: string;
+  tagShort: string;
+  /** "Pro free for the first 50 students" (from 640px). */
+  text: string;
+  /** "Pro free · 38 of 50 left" (below 640px). */
+  textShort: string;
+  /** "38 left", after the seat meter. */
+  left: string;
+  /** The link's accessible name. */
+  label: string;
+  /** From FILLING_FAST_AT left: the pulsing dot before "{remaining} left". */
+  urgent: boolean;
+  /** Claimed seats out of PILL_SEATS. */
+  meter: { total: number; filled: number };
+}
+
+export function launchPillCopy({ cap, claimed, remaining }: LaunchSpots): LaunchPillCopy {
+  const spots = remaining === 1 ? "1 spot" : `${remaining} spots`;
+  return {
+    tag: "Launch offer",
+    tagShort: "Launch",
+    text: `Pro free for the first ${cap} students`,
+    textShort: `Pro free · ${remaining} of ${cap} left`,
+    left: `${remaining} left`,
+    label: `Launch offer: Pro free for the first ${cap} students, ${spots} left. See pricing.`,
+    urgent: remaining <= FILLING_FAST_AT,
+    // Rounded down: while any spot is open the meter never looks full.
+    meter: { total: PILL_SEATS, filled: Math.min(PILL_SEATS, Math.floor((claimed / cap) * PILL_SEATS)) },
+  };
+}
