@@ -6,3 +6,6 @@ node_modules
 
 razorpayflow.md
 next-env.d.ts
+# Playwright output (npm run test:e2e)
+/test-results/
+/playwright-report/
