@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { MonoLabel } from "@/components/site/primitives";
 import { useUser } from "@/components/provider/authoprovider";
 import { useEnterApp } from "@/hooks/use-enter-app";
+import { useLaunchSpots } from "@/hooks/use-launch-spots";
 import { cn } from "@/lib/utils";
 
 /* The parts of a plan column that depend on who's signed in. The plans
@@ -53,10 +54,22 @@ export function PlanBadge({
   );
 }
 
-export function PlanAction({ plan, highlighted }: { plan: PlanRef; highlighted: boolean }) {
+export function PlanAction({
+  plan,
+  highlighted,
+  offerCoupon,
+}: {
+  plan: PlanRef;
+  highlighted: boolean;
+  /** The launch offer's code, carried into checkout (?coupon=) while the offer is shown. */
+  offerCoupon?: string;
+}) {
   const { userInfo, membership, tier, isLoading: userLoading } = useUser();
   const { enterApp, entering } = useEnterApp();
   const router = useRouter();
+  // The same read as the offer panel (hooks/use-launch-spots.ts): no code once it's off, full or ended.
+  const offer = useLaunchSpots();
+  const coupon = offerCoupon && offer.status === "shown" ? offerCoupon : null;
 
   // The backend only returns a membership when it's active.
   const currentPlan = membership?.plan ?? null;
@@ -65,7 +78,10 @@ export function PlanAction({ plan, highlighted }: { plan: PlanRef; highlighted: 
   const isCurrent = isFree ? !!userInfo && !hasPaidPlan : currentPlan?.planId === plan.id && hasPaidPlan;
 
   // Checkout remembers it was opened from here, so "Back" returns here.
-  const checkoutHref = `/checkout?planId=${encodeURIComponent(plan.id)}&returnTo=${encodeURIComponent("/pricing")}`;
+  // With the offer's code, the checkout's coupon field opens with it filled in.
+  const checkoutHref =
+    `/checkout?planId=${encodeURIComponent(plan.id)}&returnTo=${encodeURIComponent("/pricing")}` +
+    (coupon ? `&coupon=${encodeURIComponent(coupon)}` : "");
 
   // A visitor makes an account (or signs in) first. Free comes back here to
   // see the plans; a paid plan goes straight on to its checkout.

@@ -77,10 +77,14 @@ function Column({ plan }: { plan: SitePlan }) {
         {/* The featured plan is Pro (SITE.featuredPlanId). */}
         {/* 24px above, 20px to the button below it (whose column adds 26px
             when stacked or side by side; beside it on tablets). */}
-        {plan.popular ? <LaunchSpots className="mt-6 -mb-1.5 md:mb-0 lg:-mb-1.5" /> : null}
+        {plan.popular ? <LaunchSpots className="mt-6 -mb-1.5 md:mb-0 lg:-mb-1.5" coupon={SITE.launchOfferCoupon} /> : null}
       </div>
       <div className="mt-[26px] min-w-0 md:mt-0 lg:mt-[26px]">
-        <PlanAction plan={{ id: plan.id, name: plan.name, price: plan.price }} highlighted={plan.popular} />
+        <PlanAction
+          plan={{ id: plan.id, name: plan.name, price: plan.price }}
+          highlighted={plan.popular}
+          offerCoupon={plan.popular ? SITE.launchOfferCoupon : undefined}
+        />
         <FeatureList
           heading={isFree ? `Every ${period}` : `Over ${period}`}
           items={limitItems(plan)}

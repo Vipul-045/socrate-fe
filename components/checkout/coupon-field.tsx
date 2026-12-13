@@ -16,11 +16,15 @@ type CouponFieldProps = {
   coupon: CheckoutCoupon;
   /** The checkout is starting or open: the coupon can't change under it. */
   disabled?: boolean;
+  /** A code to open the field with (?coupon=): filled in, applied by the reader's Apply. */
+  initialCode?: string | null;
 };
 
-export function CouponField({ coupon, disabled = false }: CouponFieldProps) {
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
+export function CouponField({ coupon, disabled = false, initialCode = null }: CouponFieldProps) {
+  const [open, setOpen] = useState(!!initialCode);
+  const [value, setValue] = useState(initialCode ?? "");
+  // Focus the input only when the reader opened it, never on page load.
+  const [openedByReader, setOpenedByReader] = useState(false);
   const inputId = useId();
   const errorId = useId();
 
@@ -40,6 +44,7 @@ export function CouponField({ coupon, disabled = false }: CouponFieldProps) {
           onClick={() => {
             coupon.remove();
             setOpen(true);
+            setOpenedByReader(true);
           }}
           disabled={disabled}
           aria-label={`Remove coupon ${coupon.applied.code}`}
@@ -56,7 +61,10 @@ export function CouponField({ coupon, disabled = false }: CouponFieldProps) {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          setOpenedByReader(true);
+        }}
         disabled={disabled}
         className="-ml-1 inline-flex min-h-11 items-center px-1 text-small text-ink-soft underline decoration-[#d4cfc4] underline-offset-[3px] transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-50"
       >
@@ -89,7 +97,7 @@ export function CouponField({ coupon, disabled = false }: CouponFieldProps) {
             if (coupon.error) coupon.clearError();
           }}
           // Opened by a tap on "Have a coupon code?": straight to typing.
-          autoFocus
+          autoFocus={openedByReader}
           autoComplete="off"
           autoCapitalize="characters"
           autoCorrect="off"

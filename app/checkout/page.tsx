@@ -172,6 +172,12 @@ function useReturnPath(param: string | null) {
 const CURRENCY = /^[A-Z]{3}$/;
 
 function CheckoutPageInner() {
+/** ?coupon=, if it looks like a code (the field's own 64-character limit). */
+function couponFromUrl(value: string | null): string | null {
+  const code = value?.trim() ?? "";
+  return /^[A-Za-z0-9_-]{1,64}$/.test(code) ? code.toUpperCase() : null;
+}
+
   const searchParams = useSearchParams();
   const router = useRouter();
   const planId = searchParams.get("planId");
@@ -179,6 +185,9 @@ function CheckoutPageInner() {
   const returnParam = searchParams.get("returnTo");
   const orderParam = searchParams.get("order");
   const backHref = useReturnPath(returnParam);
+  // A code to open the coupon field with (the launch offer's, from /pricing).
+  // Only filled in: it's applied, checked and priced by the usual Apply.
+  const couponParam = couponFromUrl(searchParams.get("coupon"));
 
   const { userInfo, isLoading: sessionLoading, isUnreachable: sessionUnreachable, refresh } = useUser();
   const signedIn = !!userInfo;
@@ -234,9 +243,11 @@ function CheckoutPageInner() {
       if (nextCurrency) params.set("currency", nextCurrency);
       if (returnParam) params.set("returnTo", returnParam);
       if (order) params.set("order", order);
+      // Kept, so Back and Forward bring the field back with the code in it.
+      if (couponParam) params.set("coupon", couponParam);
       return `/checkout?${params.toString()}`;
     },
-    [planId, returnParam, currency],
+    [planId, returnParam, currency, couponParam],
   );
 
   const forgetOrder = useCallback(() => {
@@ -939,7 +950,7 @@ function CheckoutPageInner() {
           <p className="mt-1.5 text-right text-[13px] text-ink-muted">One-time payment · Doesn&apos;t renew automatically</p>
 
           <div className="mt-5 border-t border-line pt-4">
-            <CouponField coupon={coupon} disabled={busy} />
+            <CouponField coupon={coupon} disabled={busy} initialCode={couponParam} />
           </div>
 
           {phase.kind === "ready" && phase.notice ? (

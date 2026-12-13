@@ -36,19 +36,23 @@ const rows = {
   subline: "mt-3 h-[2.9em] text-base leading-[1.45] min-[400px]:text-[17px]",
   seats: "mt-6 grid grid-flow-col grid-rows-2 gap-[3px]",
   footer: "mt-4 flex h-5 items-center justify-between gap-1.5 text-sm leading-5",
+  couponLabel: "mt-5 flex h-5 items-center text-sm leading-5",
+  // The panel is 217px inside at its narrowest (lg): code and Copy are sized to fit it.
+  coupon: "mt-2 flex h-11 gap-1.5",
 };
 const eyebrow = "font-mono text-[11px] font-medium uppercase leading-[1.4] tracking-[0.14em]";
 
-export function LaunchSpots({ className }: { className?: string }) {
+export function LaunchSpots({ className, coupon }: { className?: string; /** A code to show, with Copy (SITE.launchOfferCoupon). */ coupon?: string }) {
   // Shared with the landing page's pill (hooks/use-launch-spots.ts).
   const view = useLaunchSpots();
 
+  // The code goes with the panel: off, full or ended, neither is shown.
   if (view.status === "hidden") return null;
-  if (view.status === "loading") return <Skeleton className={className} />;
-  return <OfferPanel className={className} spots={view.spots} />;
+  if (view.status === "loading") return <Skeleton className={className} coupon={!!coupon} />;
+  return <OfferPanel className={className} spots={view.spots} coupon={coupon} />;
 }
 
-function OfferPanel({ spots, className }: { spots: Spots; className?: string }) {
+function OfferPanel({ spots, className, coupon }: { spots: Spots; className?: string; coupon?: string }) {
   const copy = launchSpotsCopy(spots);
 
   return (
@@ -80,6 +84,8 @@ function OfferPanel({ spots, className }: { spots: Spots; className?: string }) 
         <span className="block">{copy.subline[0]}</span>
         <span className="block">{copy.subline[1]}</span>
       </p>
+
+      {coupon ? <CouponTicket code={coupon} /> : null}
 
       <Seats spots={spots} label={copy.claimed} />
 
@@ -169,7 +175,89 @@ function Seats({ spots, label }: { spots: Spots; label: string }) {
   );
 }
 
-function Skeleton({ className }: { className?: string }) {
+/** Copies `text`: the Clipboard API, else a hidden textarea and execCommand. */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Refused (permissions, an iframe): try the older way.
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+const COPIED_MS = 2000;
+
+/**
+ * "Use code", the code on a dashed ticket, and Copy. Copied: the button says
+ * so for 2 s, and it's announced. Where nothing can be copied, the code is
+ * selected instead, for the reader to copy themselves.
+ */
+function CouponTicket({ code }: { code: string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const ticket = useRef<HTMLSpanElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const copy = async () => {
+    const ok = await copyText(code);
+    if (!ok && ticket.current) {
+      const range = document.createRange();
+      range.selectNodeContents(ticket.current);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+    setState(ok ? "copied" : "failed");
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState("idle"), COPIED_MS);
+  };
+
+  return (
+    <div data-testid="launch-coupon">
+      <p className={cn(rows.couponLabel, "text-[#faf9f6]/75")}>Use code</p>
+      <div className={rows.coupon}>
+        <span
+          ref={ticket}
+          className="block min-w-0 flex-1 select-all truncate rounded-xl border border-dashed border-[#faf9f6]/60 px-2 text-center font-mono text-[13px] font-medium leading-[42px] tracking-[0.06em] text-[#faf9f6]"
+        >
+          {code}
+        </span>
+        <button
+          type="button"
+          onClick={() => void copy()}
+          aria-label={`Copy code ${code}`}
+          className="inline-flex h-11 w-[76px] shrink-0 items-center justify-center rounded-xl border border-[#faf9f6]/20 text-sm font-medium text-[#faf9f6] transition-colors hover:bg-[#faf9f6]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#faf9f6] focus-visible:ring-offset-2 focus-visible:ring-offset-ink"
+        >
+          {state === "copied" ? "Copied ✓" : "Copy"}
+        </button>
+      </div>
+      <p className="sr-only" aria-live="polite" data-testid="launch-coupon-status">
+        {state === "copied"
+          ? `Copied ${code}.`
+          : state === "failed"
+            ? `Couldn't copy automatically. ${code} is selected: copy it with your keyboard.`
+            : ""}
+      </p>
+    </div>
+  );
+}
+
+function Skeleton({ className, coupon }: { className?: string; coupon?: boolean }) {
   const bar = "rounded-sm bg-[#faf9f6]/10";
   return (
     <div className={cn(panel, className)} style={panelGlow} aria-hidden="true" data-testid="launch-spots-skeleton">
@@ -185,6 +273,17 @@ function Skeleton({ className }: { className?: string }) {
           <div className={cn(bar, "h-3.5 w-44 max-w-full")} />
           <div className={cn(bar, "h-3.5 w-52 max-w-full")} />
         </div>
+        {coupon ? (
+          <>
+            <div className={rows.couponLabel}>
+              <div className={cn(bar, "h-3 w-16")} />
+            </div>
+            <div className={rows.coupon}>
+              <div className="flex-1 rounded-xl border border-dashed border-[#faf9f6]/10" />
+              <div className="w-[76px] rounded-xl border border-[#faf9f6]/10" />
+            </div>
+          </>
+        ) : null}
         <div className={cn(rows.seats, "grid-cols-1")}>
           <div className={cn(bar, "h-[3px] rounded-[1px]")} />
           <div className={cn(bar, "h-[3px] rounded-[1px]")} />

@@ -91,6 +91,14 @@ export const SITE = {
   featuredPlanId: "6a832dbb989e32b2e6169fff" as string | null,
 
   /**
+   * The coupon shown on the launch offer panel (/pricing, Pro card) and
+   * carried into checkout from "Upgrade to Pro" (?coupon=), only while the
+   * offer is shown. The backend's coupon API decides what it's worth: the
+   * checkout applies it through its usual coupon field.
+   */
+  launchOfferCoupon: "EARLYUSERS100",
+
+  /**
    * What GET /MShip/plan returned on 2026-12-02, for the public plans. Used
    * only when the API can't be reached, times out or answers with nothing
    * usable; /pricing logs any difference it sees, so update these when it
