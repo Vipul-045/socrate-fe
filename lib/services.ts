@@ -117,6 +117,9 @@ export interface CreateOrderResponse {
    *  "processing" if the grant is still finishing (ask the order's status). */
   free?: boolean;
   status?: "paid" | "processing";
+  /** Free orders: the order's id, and the plan now the reader's. */
+  orderId?: string;
+  membership?: { plan: { id: string; name: string | null; slug: string | null }; startDate: string; endDate: string | null } | null;
   breakdown?: OrderPriceBreakdown;
   coupon?: AppliedOrderCoupon | null;
 }
@@ -152,6 +155,8 @@ export interface ValidateOrderCouponResponse {
   valid: true;
   coupon: AppliedOrderCoupon;
   breakdown: OrderPriceBreakdown;
+  /** What create-order will charge, in subunits: 0 when free. */
+  finalAmount?: number;
   /** Nothing to pay with this coupon: create-order grants the plan without a payment window. */
   free?: boolean;
 }

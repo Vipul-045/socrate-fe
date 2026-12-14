@@ -42,6 +42,7 @@ import {
 import type { RazorpayPaymentResponse } from "@/types/razorpay";
 import { cn } from "@/lib/utils";
 import { isLimitKey, limitLine } from "@/lib/limit-copy";
+import { priceCopy } from "@/lib/coupon-copy";
 
 /* ─── /checkout?planId=…&currency=…&returnTo=…&order=… ───
    One payment for one period of a package. The package, its price and
@@ -872,6 +873,8 @@ function CheckoutPageInner() {
   const busy = phase.kind === "starting" || phase.kind === "open";
   const price = formatAmount(summary.breakdown.baseAmount, summary.breakdown.currency);
   const discount = breakdown.discountAmount ?? 0;
+  // "₹399 → ₹0" once a coupon is on, and the note under Due today.
+  const priced = priceCopy(breakdown, formatAmount);
   const tagline = planTagline(pkg.name, pkg.description);
   const currencies = pkg.prices ?? [];
   const purchase = summary.purchase;
@@ -931,8 +934,22 @@ function CheckoutPageInner() {
               </div>
             )}
           </div>
-          <p className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">{price}</span>
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
+            {priced.was && appliedCoupon ? (
+              <>
+                <span className="text-[1.375rem] leading-none tracking-[-0.03em] text-ink-muted line-through tabular-nums">
+                  <span className="sr-only">Was </span>
+                  {priced.was}
+                </span>
+                <span aria-hidden className="text-ink-muted">→</span>
+                <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">
+                  <span className="sr-only">now </span>
+                  {priced.now}
+                </span>
+              </>
+            ) : (
+              <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">{price}</span>
+            )}
             <span className="text-small text-ink-soft">/{period}</span>
           </p>
 
@@ -962,7 +979,7 @@ function CheckoutPageInner() {
               Includes {breakdown.gstPercent}% GST ({formatAmount(breakdown.gstAmount, breakdown.currency)})
             </p>
           ) : null}
-          <p className="mt-1.5 text-right text-[13px] text-ink-muted">One-time payment · Doesn&apos;t renew automatically</p>
+          <p className="mt-1.5 text-right text-[13px] text-ink-muted">{priced.note}</p>
 
           <div className="mt-5 border-t border-line pt-4">
             <CouponField coupon={coupon} disabled={busy} initialCode={couponParam} />
