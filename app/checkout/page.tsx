@@ -413,6 +413,16 @@ function CheckoutPageInner() {
       ]);
       if (run.current !== id) return;
 
+      // A coupon took the whole price off: nothing to pay, the plan is
+      // already granted (or finishing — the status route completes it).
+      if (data?.free && data.order?.id) {
+        const order = data.order.id;
+        orderId.current = order;
+        router.replace(checkoutUrl(order), { scroll: false });
+        if (data.status === "paid") return void (await finishPaid(id));
+        return void settle(order, "payment");
+      }
+
       if (!scriptLoaded || !window.Razorpay) {
         return setPhase({
           kind: "ready",
@@ -514,6 +524,7 @@ function CheckoutPageInner() {
     period,
     userInfo,
     confirmPayment,
+    finishPaid,
     settle,
     refresh,
     sessionEnded,
@@ -601,6 +612,8 @@ function CheckoutPageInner() {
 
   const breakdown = coupon.breakdown ?? summary?.breakdown ?? null;
   const total = breakdown ? formatAmount(breakdown.totalAmount, breakdown.currency) : null;
+  /** A coupon takes the whole price off: no payment window, the plan is granted at once. */
+  const freeOrder = !!coupon.applied && breakdown?.totalAmount === 0;
 
   switch (phase.kind) {
     case "loading":
@@ -973,15 +986,17 @@ function CheckoutPageInner() {
             {busy ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden />
-                {phase.kind === "open" ? "Waiting for payment…" : "Starting secure checkout…"}
+                {phase.kind === "open" ? "Waiting for payment…" : freeOrder ? "Activating your plan…" : "Starting secure checkout…"}
               </>
+            ) : freeOrder ? (
+              `Get ${pkg?.name ?? "plan"} free`
             ) : (
               `Pay ${total}`
             )}
           </Button>
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-muted">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Secured by Razorpay
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> {freeOrder ? "No payment needed" : "Secured by Razorpay"}
           </p>
         </section>
 
