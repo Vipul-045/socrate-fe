@@ -15,7 +15,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Blog",
   description:
-    "Occasional essays on study methods, memory, and building an AI tutor that actually teaches.",
+    "Essays from the Socrate team on study methods, memory and exam revision, and on building an AI tutor that answers from your notes and cites the page.",
   path: "/blog",
 });
 
@@ -27,7 +27,7 @@ export default function BlogPage() {
           <PageHeader
             eyebrow="Writing"
             title="Notes on learning well"
-            lede="Occasional essays on study methods, memory, and building an AI tutor that actually teaches."
+            lede="Essays from the Socrate team on study methods, memory and exam revision, and on building an AI tutor that answers from your notes and cites the page."
           />
 
           {/* First screen, so the list carries on the header's entrance. */}

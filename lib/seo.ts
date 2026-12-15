@@ -20,13 +20,15 @@ export const SITE_NAME = SITE.name;
  */
 export const SITE_URL = SITE.url;
 
-/** The homepage title, and the fallback for any route that doesn't set one. */
-export const DEFAULT_TITLE =
-  "Socrate — The Study Platform for Notes, Quizzes & Revision";
+/** "Socrate (socrate.in)": og:site_name, and what every inner title ends with. */
+export const SITE_DISPLAY_NAME = SITE.displayName;
+
+/** The homepage title: the brand with its descriptor, word for word. */
+export const DEFAULT_TITLE = SITE.brandWithDescriptor;
 
 /** The homepage meta description: the brand line, condensed for snippets. */
 export const DEFAULT_DESCRIPTION =
-  "Socrate (socrate.in) is a study platform for students: upload PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise.";
+  "Socrate (socrate.in) is a study platform for college students: upload PDFs, get answers that cite the page, then practise with quizzes and flashcards.";
 
 /**
  * What Socrate is, in one sentence: SITE.brandLine. Used word for word on
@@ -37,7 +39,23 @@ export const ENTITY_DESCRIPTION = SITE.brandLine;
 
 export const LOCALE = "en";
 
-export const TITLE_TEMPLATE = `%s — ${SITE_NAME}`;
+/** Inner page titles: "{Page title} — Socrate (socrate.in)". Page titles are ≤ 37 characters so the whole stays ≤ 60. */
+export const TITLE_SUFFIX = ` — ${SITE_DISPLAY_NAME}`;
+export const TITLE_TEMPLATE = `%s${TITLE_SUFFIX}`;
+
+/**
+ * What the site emitted before the brand suffix changed, kept for the routes
+ * that are out of scope for that change:
+ *  - /pricing: its title, description and metadata stay exactly as they were
+ *    (pinned in pageMetadata below).
+ *  - the root layout's defaults, which only routes without their own metadata
+ *    inherit — in practice /checkout, which is left untouched.
+ */
+export const LEGACY_TITLE_TEMPLATE = `%s — ${SITE_NAME}`;
+export const LEGACY_DEFAULT_TITLE = "Socrate — The Study Platform for Notes, Quizzes & Revision";
+export const LEGACY_DEFAULT_DESCRIPTION =
+  "Socrate (socrate.in) is a study platform for students: upload PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise.";
+const PINNED_PATHS = new Set(["/pricing"]);
 
 /** Served by app/opengraph-image.tsx, which reads its size and alt from here. */
 export const OG_IMAGE = {
@@ -85,7 +103,9 @@ export function pageMetadata({
   path,
   article,
   index = true,
+  image,
 }: {
+  /** A page title gets the " — Socrate (socrate.in)" suffix; `absolute` is used as is. */
   title: string | { absolute: string };
   description: string;
   /** Route path, e.g. "/pricing". Resolved against metadataBase. */
@@ -93,20 +113,26 @@ export function pageMetadata({
   article?: { publishedTime: string; modifiedTime?: string; section?: string };
   /** false: noindex, follow — for pages too thin to be worth a search result. */
   index?: boolean;
+  /** A page's own share image (an opengraph-image route next to it); the site's otherwise. */
+  image?: { url: string; alt: string };
 }): Metadata {
-  const fullTitle =
-    typeof title === "string" ? TITLE_TEMPLATE.replace("%s", title) : title.absolute;
+  // /pricing is out of scope for the brand-suffix change: same title template
+  // and site name as before, so its rendered head is unchanged.
+  const pinned = PINNED_PATHS.has(path);
+  const template = pinned ? LEGACY_TITLE_TEMPLATE : TITLE_TEMPLATE;
+  const fullTitle = typeof title === "string" ? template.replace("%s", title) : title.absolute;
+  const ogImage = image ? { ...image, width: OG_IMAGE.width, height: OG_IMAGE.height } : OG_IMAGE;
   const shared = {
     title: fullTitle,
     description,
     url: path,
-    siteName: SITE_NAME,
+    siteName: pinned ? SITE_NAME : SITE_DISPLAY_NAME,
     locale: LOCALE,
-    images: [OG_IMAGE],
+    images: [ogImage],
   };
 
   return {
-    title,
+    title: { absolute: fullTitle },
     description,
     alternates: { canonical: path },
     robots: index ? INDEX : NO_INDEX,
@@ -123,7 +149,7 @@ export function pageMetadata({
       card: "summary_large_image",
       title: fullTitle,
       description,
-      images: [OG_IMAGE.url],
+      images: [ogImage.url],
     },
   };
 }
@@ -149,6 +175,7 @@ function organization() {
     alternateName: SITE.alternateNames,
     url: SITE_URL,
     description: SITE.brandLine,
+    disambiguatingDescription: SITE.disambiguatingDescription,
     logo: {
       "@type": "ImageObject",
       url: absoluteUrl(LOGO.path),
@@ -323,7 +350,7 @@ export function aboutJsonLd() {
   };
 }
 
-/** A study-tool, comparison or exam page: the page, its trail and its FAQ. */
+/** A study-tool or comparison page (lib/landing-pages.ts): the page, its trail and its FAQ. */
 export function landingJsonLd({
   path,
   title,
@@ -390,5 +417,72 @@ export function blogPostJsonLd(post: Post) {
         { name: post.title, path: `/blog/${post.slug}` },
       ),
     ],
+  };
+}
+
+/**
+ * A page from the content model (lib/seo-pages.ts): WebPage for exam pages
+ * and the hub, Article for comparisons, the breadcrumb trail, and FAQPage
+ * only when the page shows a FAQ — built from the same items it renders.
+ */
+export function seoPageJsonLd({
+  path,
+  kind,
+  title,
+  description,
+  lastReviewed,
+  trail,
+  faqs,
+  mentions,
+}: {
+  path: string;
+  kind: "exam-hub" | "exam" | "comparison";
+  title: string;
+  description: string;
+  lastReviewed: string;
+  trail: { name: string; path: string }[];
+  faqs?: readonly FaqItem[];
+  /** Pages listed on a hub. */
+  mentions?: { name: string; path: string }[];
+}) {
+  const url = absoluteUrl(path);
+  const page =
+    kind === "comparison"
+      ? {
+          "@type": "Article",
+          headline: title,
+          description,
+          url,
+          mainEntityOfPage: { "@type": "WebPage", "@id": url },
+          image: {
+            "@type": "ImageObject",
+            url: absoluteUrl(`${path}/og-image`),
+            width: OG_IMAGE.width,
+            height: OG_IMAGE.height,
+          },
+          datePublished: lastReviewed,
+          dateModified: lastReviewed,
+          inLanguage: "en",
+          author: ORGANIZATION_REF,
+          publisher: ORGANIZATION_REF,
+          isPartOf: { "@id": WEBSITE_ID },
+        }
+      : {
+          "@type": kind === "exam-hub" ? "CollectionPage" : "WebPage",
+          url,
+          name: title,
+          description,
+          inLanguage: "en",
+          dateModified: lastReviewed,
+          isPartOf: { "@id": WEBSITE_ID },
+          publisher: ORGANIZATION_REF,
+          ...(mentions &&
+            mentions.length > 0 && {
+              hasPart: mentions.map((item) => ({ "@type": "WebPage", name: item.name, url: absoluteUrl(item.path) })),
+            }),
+        };
+  return {
+    "@context": "https://schema.org",
+    "@graph": [page, breadcrumbs(...trail), ...(faqs && faqs.length > 0 ? [faqPage(path, faqs)] : [])],
   };
 }

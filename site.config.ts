@@ -44,7 +44,18 @@ export const SITE = {
   /** What Socrate is. Used word for word wherever the brand is introduced. */
   brandLine:
     "Socrate (socrate.in) is a study platform for college students: upload your PDFs and notes, get explanations that cite the page, then practise with quizzes and flashcards and revise from exportable notes.",
-  alternateNames: ["Socrate.in", "Socrate study platform"],
+  /**
+   * The brand with its descriptor, word for word wherever a descriptor is
+   * needed (the home page title, directory listings). Search engines rewrite
+   * "socrate" to Socrates, and other products share the name, so every
+   * machine-readable surface says which Socrate this is.
+   */
+  brandWithDescriptor: "Socrate — study platform for college students (socrate.in)",
+  /** og:site_name and the suffix of every inner page title. */
+  displayName: "Socrate (socrate.in)",
+  alternateNames: ["Socrate study platform", "socrate.in"],
+  disambiguatingDescription:
+    "Socrate is a study platform for college students at socrate.in. It is not related to the philosopher Socrates or to other products named Socrate.",
   knowsAbout: [
     "studying from PDFs",
     "exam revision",

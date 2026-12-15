@@ -53,10 +53,12 @@ export const STATS = [
  * exams.") is too long for the display size, so it's split: the headline
  * keeps "study platform" and "PDFs", the softer line under it finishes it.
  */
-export const HERO_HEADLINE = "The study platform for college students: learn from your PDFs.";
-export const HERO_TAGLINE = "Make notes, practise and revise for exams.";
+/** The home page's one H1: the brand and its descriptor. */
+export const HERO_HEADLINE = "Socrate: the study platform for college students";
+export const HERO_TAGLINE = "Learn from your PDFs. Make notes, practise and revise for exams.";
+/** The first paragraph on the page: a self-contained definition engines can quote. */
 export const HERO_SUBHEAD =
-  "Upload your lecture notes or textbook PDFs. Ask questions and get answers that cite the page, practise with quizzes and flashcards, and revise from notes you can export. Free to start.";
+  "Socrate (socrate.in) is a study platform for college students. Upload your lecture notes or textbook PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise from notes you can export. Free to start.";
 
 export const STUDY_PILLARS_HEADING = "One upload, three ways to study";
 

@@ -9,12 +9,12 @@ import { UserProvider } from "@/components/provider/authoprovider";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { JsonLd } from "@/components/site/json-ld";
 import {
-  DEFAULT_DESCRIPTION,
-  DEFAULT_TITLE,
+  LEGACY_DEFAULT_DESCRIPTION,
+  LEGACY_DEFAULT_TITLE,
+  LEGACY_TITLE_TEMPLATE,
   LOCALE,
   SITE_NAME,
   SITE_URL,
-  TITLE_TEMPLATE,
   siteJsonLd,
 } from "@/lib/seo";
 
@@ -38,20 +38,23 @@ const GA_MEASUREMENT_IDS = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "")
 
 // Site-wide defaults. Canonicals and index directives are set per page
 // (lib/seo.ts → pageMetadata), never here — every route would inherit them.
+// Every public page sets its own title, site name and Open Graph block, so
+// these defaults reach only routes that set none — /checkout, which is out
+// of scope for the brand-suffix change and keeps the values it had.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: DEFAULT_TITLE,
-    template: TITLE_TEMPLATE,
+    default: LEGACY_DEFAULT_TITLE,
+    template: LEGACY_TITLE_TEMPLATE,
   },
-  description: DEFAULT_DESCRIPTION,
+  description: LEGACY_DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     locale: LOCALE,
-    title: DEFAULT_TITLE,
-    description: DEFAULT_DESCRIPTION,
+    title: LEGACY_DEFAULT_TITLE,
+    description: LEGACY_DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",

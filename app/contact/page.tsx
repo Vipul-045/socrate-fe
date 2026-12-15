@@ -12,7 +12,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Contact",
   description:
-    "Questions, bug reports, student discounts, or partnerships — a real person reads every message.",
+    "Contact the Socrate team about your account, payments, uploads that won't process, student discounts or partnerships. A real person reads every message.",
   path: "/contact",
 });
 
