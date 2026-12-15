@@ -11,9 +11,9 @@ import { AUDIENCES, CONTACT_CHANNELS, PRIVACY_CLAIM } from "@/lib/content";
 import { ENTITY_DESCRIPTION, aboutJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: { absolute: "About Socrate: a study platform that cites its sources" },
-  // The brand line word for word, as everywhere the brand is introduced.
-  description: ENTITY_DESCRIPTION,
+  title: "About Us",
+  description:
+    "Socrate is a study platform for college students: answers from your own PDFs that cite the page, then quizzes, flashcards and notes to revise from.",
   path: "/about",
 });
 

@@ -4,7 +4,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata = pageMetadata({
   title: "Privacy Policy",
   description:
-    "What data Socrate collects, why we collect it, and how we use it — written in plain English, no legal walls.",
+    "What data Socrate collects, why we collect it, how we use and protect your uploaded documents, and how to ask for your data to be exported or deleted.",
   path: "/privacy",
 });
 

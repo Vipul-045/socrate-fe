@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   const post = getPost((await params).slug);
   if (!post) return { title: "Not found" };
   return pageMetadata({
-    title: post.title,
+    title: post.metaTitle ?? post.title,
     description: post.description,
     path: `/blog/${post.slug}`,
     article: {
