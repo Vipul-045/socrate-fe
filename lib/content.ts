@@ -47,18 +47,13 @@ export const STATS = [
   { value: "3", label: "Free PDFs a month" },
 ] as const;
 
-/**
- * The homepage headline. The full sentence ("The study platform for college
- * students: learn from your PDFs, make notes, practise and revise for
- * exams.") is too long for the display size, so it's split: the headline
- * keeps "study platform" and "PDFs", the softer line under it finishes it.
- */
 /** The home page's one H1: the brand and its descriptor. */
 export const HERO_HEADLINE = "Socrate: the study platform for college students";
-export const HERO_TAGLINE = "Learn from your PDFs. Make notes, practise and revise for exams.";
-/** The first paragraph on the page: a self-contained definition engines can quote. */
+/** The one sentence under the headline. The quotable definition lives in the footer. */
 export const HERO_SUBHEAD =
-  "Socrate (socrate.in) is a study platform for college students. Upload your lecture notes or textbook PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise from notes you can export. Free to start.";
+  "Upload your notes or textbook PDFs. Get answers that cite the page, then practise with quizzes and flashcards and revise from notes you can export.";
+/** Under the hero's buttons. The free plan's limits are on /pricing. */
+export const HERO_NOTE = "Free to start · No card required";
 
 export const STUDY_PILLARS_HEADING = "One upload, three ways to study";
 

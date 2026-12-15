@@ -10,7 +10,7 @@ import { CtaBand } from "@/components/site/cta-band";
 import { JsonLd } from "@/components/site/json-ld";
 import { WhatIsSocrate } from "@/components/site/what-is-socrate";
 import { getFaqs } from "@/lib/content";
-import { freeTierNote, getPublicPlans } from "@/lib/plans";
+import { getPublicPlans } from "@/lib/plans";
 import demoPoster from "@/public/videos/socrate-demo-poster.jpg";
 import {
   DEFAULT_DESCRIPTION,
@@ -25,7 +25,7 @@ export const metadata = pageMetadata({
   path: "/",
 });
 
-// The hero's free allowance, the FAQ and the offers read the plans.
+// The FAQ and the offers read the plans.
 export const revalidate = 3600;
 
 export default async function HomePage() {
@@ -35,7 +35,7 @@ export default async function HomePage() {
   return (
     <SiteShell>
       <JsonLd data={homeJsonLd(plans)} />
-      <Hero freeNote={freeTierNote(plans)} />
+      <Hero />
       <DemoVideo
         src="/videos/brag.mp4"
         captions="/videos/brag.en.vtt"
