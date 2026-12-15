@@ -1,0 +1,33 @@
+# Builds the site and runs scripts/seo-check.mts against it on every pull
+# request: titles, descriptions, canonicals, structured data, the draft /
+# published gate for exam and comparison pages, internal links and 404s.
+# The pricing-snapshot check (--pricing-baseline) is per-branch and run by
+# hand, so it isn't here.
+name: SEO check
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seo-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Public URLs, not secrets: where the site links into the app, and the
+      # backend /pricing reads plans from (it falls back to site.config.ts).
+      SOCRATE_APP_URL: https://app.socrate.in
+      NEXT_PUBLIC_BACKENDBASEURL: https://api.socrate.in
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run seo:ci

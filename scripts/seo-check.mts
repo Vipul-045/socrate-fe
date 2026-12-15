@@ -2,17 +2,50 @@
  * scripts/seo-check.mts — checks what crawlers get from a production build.
  *
  *   npm run build && npm run start -- -p 3020
- *   SEO_BASE_URL=http://localhost:3020 npm run seo:check [-- --lighthouse]
+ *   SEO_BASE_URL=http://localhost:3020 npm run seo:check [-- --lighthouse] [-- --pricing-baseline]
+ *
+ * Or in one go (build, start, check, stop): npm run seo:ci
  *
  * Reads the raw HTML (no JavaScript runs) of every URL in the generated
- * sitemap, plus /robots.txt, /llms.txt and a URL that must 404, and fails on:
- * a status other than 200, not exactly one <h1>, a missing / duplicate /
- * over-long title or description, a canonical that isn't the sitemap URL,
- * missing Open Graph / Twitter / robots tags, unparseable JSON-LD, more than
- * one Organization node, null or empty sameAs / price / founder, FAQ answers
- * in markup but not on the page, prices in markup but not on the page,
- * "Loading plans", placeholder text (TODO, undefined, null, NaN, ₹null),
- * broken internal links and sitemap URLs no page links to.
+ * sitemap, every exam / comparison page in content/pages (drafts included),
+ * plus /robots.txt, /llms.txt and URLs that must 404, and fails on:
+ *
+ *  Pages     a status other than 200; not exactly one <h1>; a title over 60
+ *            characters, or one that doesn't end "— Socrate (socrate.in)"
+ *            (the home page carries the brand line, /pricing is pinned);
+ *            a description outside 120–160 characters or ending mid-word;
+ *            a duplicate title, description or H1; a canonical / og:url that
+ *            isn't the sitemap URL; og:title / og:description that don't
+ *            match the page (left on the site defaults); og:site_name;
+ *            missing Twitter / robots tags.
+ *  Schema    JSON-LD that doesn't parse; schema.org types outside the ones
+ *            this site uses, or Review / AggregateRating / Course / Event /
+ *            Product anywhere; required properties per type; more than one
+ *            Organization node; null or empty sameAs / price / founder; FAQ
+ *            questions or answers in markup but not on the page; prices in
+ *            markup but not on the page; the Organization's alternateName
+ *            and disambiguatingDescription.
+ *  Text      "Loading plans"; placeholders (TODO, Lorem, undefined, null,
+ *            NaN, ₹null); "Socrates" outside the disambiguation sentence;
+ *            "official" on an exam or comparison page.
+ *  Content   (content/pages) drafts: noindex, out of the sitemap and
+ *            llms.txt, linked from no crawled page; published pages:
+ *            indexable, in the sitemap with lastmod = lastReviewed; no rupee
+ *            amount, plan name or plan limit on these pages (or in the
+ *            section they add to /notebooklm-alternative).
+ *  Links     broken internal links (from every crawled page, footer
+ *            included), sitemap URLs no page links to, renamed-page
+ *            redirects that aren't a 308 to the new path.
+ *  Crawl     /robots.txt groups, /llms.txt (first line, definition,
+ *            disambiguation, every sitemap URL), unknown URLs → 404.
+ *
+ * --pricing-baseline also checks that pricing is untouched by this branch:
+ * `git diff` against SEO_PRICING_BASE_REF (default main) shows no change to
+ * the pricing / plans / checkout files or to the plan keys of site.config.ts,
+ * and the rendered /pricing <title>, description, <main> (plan cards, prices,
+ * badges, buttons, the Offer JSON-LD) equal docs/pricing-snapshot-before.html.
+ * It's opt-in: the snapshot belongs to one branch, and a later, deliberate
+ * pricing change would rightly differ from it.
  *
  * --lighthouse also runs mobile Lighthouse (npx lighthouse@12.6.1, needs
  * Chrome) on /, /pricing and /pdf-to-quiz and prints the scores and every
@@ -23,22 +56,55 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = (process.env.SEO_BASE_URL ?? "http://localhost:3020").replace(/\/$/, "");
 const SITE = (process.env.SEO_SITE_URL ?? "https://www.socrate.in").replace(/\/$/, "");
-const BAD_PATH = "/this-page-does-not-exist-seo-check";
+const BAD_PATHS = ["/this-page-does-not-exist-seo-check", "/exams/this-exam-does-not-exist-seo-check"];
 const AI_BOTS = [
   "OAI-SearchBot", "GPTBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User",
   "ClaudeBot", "Claude-SearchBot", "Claude-User", "Google-Extended", "Applebot-Extended", "Bingbot",
 ];
-/**
- * /about's description is the brand line word for word, by decision; it runs
- * past 155 characters, so its length is a warning there, not a failure.
- */
-const DESCRIPTION_LENGTH_EXEMPT = new Set(["/about"]);
+
+const BRAND = "Socrate (socrate.in)";
+const TITLE_SUFFIX = ` — ${BRAND}`;
+const HOME_TITLE = "Socrate — study platform for college students (socrate.in)";
+const DISAMBIGUATION =
+  "Socrate is a study platform for college students at socrate.in. It is not related to the philosopher Socrates or to other products named Socrate.";
+const LLMS_DISAMBIGUATION = "Not related to the philosopher Socrates or to other products named Socrate.";
+/** Out of scope for the brand-suffix change: reported, never failed. */
+const PINNED = new Set(["/pricing"]);
+const TITLE_MAX = 60;
+const DESCRIPTION_MIN = 120;
+const DESCRIPTION_MAX = 160;
+
+/** The schema.org types this site emits. Anything else is a mistake or a fake trust signal. */
+const ALLOWED_TYPES = new Set([
+  "Organization", "WebSite", "WebApplication", "WebPage", "AboutPage", "CollectionPage", "Article", "BlogPosting",
+  "BreadcrumbList", "ListItem", "FAQPage", "Question", "Answer", "ImageObject", "ContactPoint", "Offer",
+  "UnitPriceSpecification", "QuantitativeValue", "Person", "PostalAddress",
+]);
+const FORBIDDEN_TYPES = new Set(["Review", "AggregateRating", "Course", "Event", "Product"]);
+const REQUIRED: Record<string, string[]> = {
+  Organization: ["name", "url", "logo"],
+  WebSite: ["name", "url"],
+  WebApplication: ["name", "url", "applicationCategory"],
+  WebPage: ["url", "name"],
+  AboutPage: ["url", "name"],
+  CollectionPage: ["url", "name"],
+  Article: ["headline", "url", "datePublished", "author", "publisher", "image"],
+  BlogPosting: ["headline", "url", "datePublished", "author", "publisher", "image"],
+  BreadcrumbList: ["itemListElement"],
+  ListItem: ["position", "name"],
+  FAQPage: ["mainEntity"],
+  Question: ["name", "acceptedAnswer"],
+  Answer: ["text"],
+  Offer: ["price", "priceCurrency"],
+};
 
 const failures: string[] = [];
 const warnings: string[] = [];
@@ -55,10 +121,9 @@ function decode(text: string): string {
     .replace(/&([a-z]+);/gi, (match, name) => ENTITIES[name.toLowerCase()] ?? match);
 }
 
-function visibleText(html: string): string {
-  const body = html.match(/<body[\s\S]*<\/body>/i)?.[0] ?? html;
+function textOf(html: string): string {
   return decode(
-    body
+    html
       .replace(/<script[\s\S]*?<\/script>/gi, " ")
       .replace(/<style[\s\S]*?<\/style>/gi, " ")
       .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
@@ -67,6 +132,9 @@ function visibleText(html: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+const visibleText = (html: string) => textOf(html.match(/<body[\s\S]*<\/body>/i)?.[0] ?? html);
+const mainHtml = (html: string) => html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] ?? "";
 
 function attr(tag: string, name: string): string | null {
   const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`, "i"));
@@ -87,6 +155,9 @@ function canonical(html: string): string | null {
   return null;
 }
 
+const titleOf = (html: string) => decode(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? "");
+const h1Of = (html: string) => textOf(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
+
 function internalLinks(html: string): string[] {
   const links: string[] = [];
   for (const tag of html.match(/<a\b[^>]*>/gi) ?? []) {
@@ -95,6 +166,9 @@ function internalLinks(html: string): string[] {
   }
   return links;
 }
+
+const jsonLdBlocks = (html: string) =>
+  [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
 
 /** Every node in a JSON-LD document, depth first. */
 function nodes(value: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] {
@@ -106,63 +180,144 @@ function nodes(value: unknown, out: Record<string, unknown>[] = []): Record<stri
   return out;
 }
 
-const typeOf = (node: Record<string, unknown>) => [node["@type"]].flat().map(String);
+const typeOf = (node: Record<string, unknown>) => [node["@type"]].flat().filter(Boolean).map(String);
+const norm = (s: string) => decode(s).replace(/\s+/g, " ").trim();
 
 async function get(path: string) {
   const res = await fetch(BASE + path, { redirect: "manual" });
-  return { status: res.status, type: res.headers.get("content-type") ?? "", body: await res.text() };
+  return { status: res.status, type: res.headers.get("content-type") ?? "", location: res.headers.get("location"), body: await res.text() };
+}
+
+/* ─── Content model (content/pages) ─── */
+
+type ContentPage = {
+  slug: string;
+  kind: "exam-hub" | "exam" | "comparison";
+  status: "draft" | "published";
+  title: string;
+  h1: string;
+  lastReviewed: string;
+};
+const contentDir = join(ROOT, "content/pages");
+const CONTENT: ContentPage[] = [];
+for (const file of readdirSync(contentDir).filter((f) => f.endsWith(".ts") && f !== "index.ts" && f !== "redirects.ts")) {
+  CONTENT.push((await import(pathToFileURL(join(contentDir, file)).href)).default as ContentPage);
+}
+const { SEO_REDIRECTS } = (await import(pathToFileURL(join(contentDir, "redirects.ts")).href)) as {
+  SEO_REDIRECTS: { from: string; to: string }[];
+};
+const contentPath = (page: ContentPage) =>
+  page.kind === "exam-hub" ? "/exams" : page.kind === "exam" ? `/exams/${page.slug}` : `/${page.slug}`;
+const CONTENT_PATHS = new Set(CONTENT.map(contentPath));
+const registry = readFileSync(join(contentDir, "index.ts"), "utf8");
+for (const page of CONTENT) {
+  if (!registry.includes(`"./${page.kind === "exam-hub" ? "exams" : page.slug}"`)) fail(contentPath(page), "content file isn't registered in content/pages/index.ts");
+}
+
+/** The pricing rule for content pages, as lib/seo-pages.ts enforces it at build time. */
+function pricingProblems(text: string): string[] {
+  const out: string[] = [];
+  if (/₹|\bRs\.?\s?\d|\bINR\s?\d/i.test(text)) out.push("a rupee amount");
+  if (/\b(free|week|pro|premium|plus)\s+plan\b/i.test(text)) out.push("a plan name");
+  if (/\b\d+\s+(quizzes|quiz|flashcards?|decks?|practice exams?|exams?|uploads?|questions)\s+(a|per|each)\s+(day|week|month)\b/i.test(text)) {
+    out.push("a plan limit");
+  }
+  return out;
 }
 
 /* ─── Pages ─── */
 
-async function checkPage(path: string, sitemapUrl: string, titles: Map<string, string>, descriptions: Map<string, string>) {
+type Seen = { titles: Map<string, string>; descriptions: Map<string, string>; h1s: Map<string, string> };
+
+async function checkPage(path: string, sitemapUrl: string, seen: Seen) {
   const { status, body: html } = await get(path);
   if (status !== 200) return fail(path, `status ${status}`);
   const text = visibleText(html);
+  const pinned = PINNED.has(path);
 
   const h1s = html.match(/<h1[\s>]/gi)?.length ?? 0;
   if (h1s !== 1) fail(path, `${h1s} <h1> elements`);
+  const h1 = h1Of(html);
+  if (h1 && seen.h1s.has(h1)) fail(path, `H1 duplicates ${seen.h1s.get(h1)}`);
+  seen.h1s.set(h1, path);
 
-  const title = decode(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]?.trim() ?? "");
+  const title = titleOf(html);
   if (!title) fail(path, "no <title>");
   else {
-    if (title.length > 70) fail(path, `title is ${title.length} characters: "${title}"`);
-    else if (title.length > 60) warn(path, `title is ${title.length} characters: "${title}"`);
-    if (titles.has(title)) fail(path, `title duplicates ${titles.get(title)}`);
-    titles.set(title, path);
+    if (title.length > TITLE_MAX) (pinned ? warn : fail)(path, `title is ${title.length} characters: "${title}"`);
+    if (path === "/") {
+      if (title !== HOME_TITLE) fail(path, `home title "${title}" isn't the brand line "${HOME_TITLE}"`);
+    } else if (!pinned && !title.endsWith(TITLE_SUFFIX)) {
+      fail(path, `title "${title}" doesn't end with "${TITLE_SUFFIX}"`);
+    }
+    if (seen.titles.has(title)) fail(path, `title duplicates ${seen.titles.get(title)}`);
+    seen.titles.set(title, path);
   }
 
   const description = meta(html, "description");
   if (!description) fail(path, "no meta description");
   else {
     const n = description.length;
-    if (n < 70 || n > 155) (DESCRIPTION_LENGTH_EXEMPT.has(path) ? warn : fail)(path, `description is ${n} characters`);
-    if (descriptions.has(description)) fail(path, `description duplicates ${descriptions.get(description)}`);
-    descriptions.set(description, path);
+    if (n < DESCRIPTION_MIN || n > DESCRIPTION_MAX) (pinned ? warn : fail)(path, `description is ${n} characters (${DESCRIPTION_MIN}–${DESCRIPTION_MAX})`);
+    if (/(…|\.\.\.)$/.test(description) || !/[.!?)]$/.test(description)) fail(path, `description looks truncated: "…${description.slice(-30)}"`);
+    if (seen.descriptions.has(description)) fail(path, `description duplicates ${seen.descriptions.get(description)}`);
+    seen.descriptions.set(description, path);
   }
 
   const canon = canonical(html);
   if (canon !== sitemapUrl) fail(path, `canonical ${canon} ≠ sitemap ${sitemapUrl}`);
+  if (canon && (/\?/.test(canon) || (canon !== SITE && canon.endsWith("/")))) fail(path, `canonical ${canon} has a query string or trailing slash`);
 
   const ogUrl = meta(html, "og:url");
   if (ogUrl !== sitemapUrl) fail(path, `og:url ${ogUrl} ≠ ${sitemapUrl}`);
-  for (const key of ["og:title", "og:description", "og:image"]) if (!meta(html, key)) fail(path, `no ${key}`);
+  for (const key of ["og:title", "og:description", "og:image", "og:image:alt"]) if (!meta(html, key)) fail(path, `no ${key}`);
+  if (title && meta(html, "og:title") !== title) fail(path, `og:title "${meta(html, "og:title")}" ≠ <title>`);
+  if (description && meta(html, "og:description") !== description) fail(path, "og:description ≠ meta description (left on a default?)");
+  if (description && meta(html, "twitter:description") !== description) fail(path, "twitter:description ≠ meta description");
+  const siteName = meta(html, "og:site_name");
+  if (siteName !== (pinned ? "Socrate" : BRAND)) fail(path, `og:site_name "${siteName}"`);
   if (meta(html, "twitter:card") !== "summary_large_image") fail(path, "twitter:card isn't summary_large_image");
   const robots = meta(html, "robots") ?? "";
   if (!/\bindex\b/.test(robots) || !/\bfollow\b/.test(robots) || /noindex/.test(robots)) fail(path, `robots "${robots}"`);
+  if (!/<html[^>]*\slang="en"/.test(html)) fail(path, 'no lang="en" on <html>');
+  if (/hreflang=/i.test(html)) fail(path, "hreflang on a single-language site");
 
   // Structured data.
-  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
   const all: Record<string, unknown>[] = [];
-  for (const block of blocks) {
+  for (const block of jsonLdBlocks(html)) {
     try {
       nodes(JSON.parse(block), all);
     } catch {
       fail(path, "a JSON-LD block doesn't parse");
     }
   }
+  for (const node of all) {
+    for (const type of typeOf(node)) {
+      if (FORBIDDEN_TYPES.has(type)) fail(path, `JSON-LD type ${type} isn't allowed`);
+      else if (!ALLOWED_TYPES.has(type)) fail(path, `JSON-LD type ${type} isn't one this site uses`);
+      // Nodes that only reference another by @id carry no properties of their own.
+      if (Object.keys(node).some((k) => k !== "@id" && k !== "@type")) {
+        for (const key of REQUIRED[type] ?? []) if (!(key in node)) fail(path, `JSON-LD ${type} has no ${key}`);
+      }
+    }
+    if (typeOf(node).includes("BreadcrumbList")) {
+      const items = (node.itemListElement as Record<string, unknown>[]) ?? [];
+      items.forEach((item, i) => {
+        if (item.position !== i + 1) fail(path, `breadcrumb ${i + 1} has position ${item.position}`);
+      });
+      const last = items.at(-1);
+      if (last && last.item !== sitemapUrl) fail(path, `breadcrumb ends at ${last.item}, not this page`);
+    }
+  }
   const organizations = all.filter((n) => typeOf(n).includes("Organization") && n.name);
   if (organizations.length > 1) fail(path, `${organizations.length} Organization nodes`);
+  const org = organizations[0];
+  if (!org) fail(path, "no Organization node");
+  else {
+    const alt = [org.alternateName].flat();
+    for (const name of ["Socrate study platform", "socrate.in"]) if (!alt.includes(name)) fail(path, `Organization alternateName lacks "${name}"`);
+    if (org.disambiguatingDescription !== DISAMBIGUATION) fail(path, "Organization disambiguatingDescription isn't the agreed sentence");
+  }
   for (const node of all) {
     for (const key of ["sameAs", "price", "founder"]) {
       if (!(key in node)) continue;
@@ -171,9 +326,13 @@ async function checkPage(path: string, sitemapUrl: string, titles: Map<string, s
     }
   }
 
-  // FAQ answers in markup must be on the page, word for word.
+  // FAQ questions and answers in markup must be on the page, word for word.
+  for (const node of all.filter((n) => typeOf(n).includes("Question"))) {
+    const question = norm(String(node.name ?? ""));
+    if (!text.includes(question)) fail(path, `FAQ question not on the page: "${question.slice(0, 60)}…"`);
+  }
   for (const node of all.filter((n) => typeOf(n).includes("Answer"))) {
-    const answer = decode(String(node.text ?? "")).replace(/\s+/g, " ").trim();
+    const answer = norm(String(node.text ?? ""));
     if (!text.includes(answer)) fail(path, `FAQ answer not on the page: "${answer.slice(0, 60)}…"`);
   }
 
@@ -190,10 +349,16 @@ async function checkPage(path: string, sitemapUrl: string, titles: Map<string, s
     if (/Loading plans/i.test(html)) fail(path, '"Loading plans" is in the HTML');
   }
 
-  const placeholder = text.match(/\bTODO\b|\bundefined\b|\bnull\b|\bNaN\b|₹null/);
+  const placeholder = text.match(/\bTODO\b|\bLorem\b|\bundefined\b|\bnull\b|\bNaN\b|₹null/);
   if (placeholder) {
     const i = placeholder.index ?? 0;
     fail(path, `placeholder "${placeholder[0]}" in visible text: …${text.slice(Math.max(0, i - 40), i + 40)}…`);
+  }
+  if (/\bSocrates\b/.test(text.replaceAll(DISAMBIGUATION, "").replaceAll(LLMS_DISAMBIGUATION, ""))) {
+    fail(path, '"Socrates" in visible text outside the disambiguation sentence');
+  }
+  if (CONTENT_PATHS.has(path) && /\bofficial\b/i.test(textOf(mainHtml(html)))) {
+    fail(path, '"official" on an exam or comparison page (it can read as an affiliation claim)');
   }
 
   return internalLinks(html);
@@ -206,13 +371,22 @@ if (sitemapStatus !== 200) {
   console.error(`/sitemap.xml: status ${sitemapStatus} — is the production build running at ${BASE}?`);
   process.exit(1);
 }
-const sitemapUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => decode(m[1]).trim());
+const sitemapEntries = [...sitemapXml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((m) => ({
+  url: decode(m[1].match(/<loc>([^<]+)<\/loc>/)?.[1] ?? "").trim(),
+  lastmod: m[1].match(/<lastmod>([^<]+)<\/lastmod>/)?.[1]?.trim() ?? null,
+}));
+const sitemapUrls = sitemapEntries.map((e) => e.url);
 const pathOf = (url: string) => (url === SITE ? "/" : url.startsWith(SITE) ? url.slice(SITE.length) : null);
 
-const titles = new Map<string, string>();
-const descriptions = new Map<string, string>();
+const seen: Seen = { titles: new Map(), descriptions: new Map(), h1s: new Map() };
 const linkedFrom = new Map<string, Set<string>>();
 const results: { path: string; ok: boolean }[] = [];
+const record = (from: string, links: string[]) => {
+  for (const link of links) {
+    if (!linkedFrom.has(link)) linkedFrom.set(link, new Set());
+    linkedFrom.get(link)!.add(from);
+  }
+};
 
 for (const url of sitemapUrls) {
   const path = pathOf(url);
@@ -223,12 +397,55 @@ for (const url of sitemapUrls) {
   if (url.includes("?")) fail(url, "sitemap URL has a query string");
   if (path.startsWith("/api/") || path.startsWith("/login")) fail(url, "sitemap lists a non-page URL");
   const before = failures.length;
-  const links = (await checkPage(path, url, titles, descriptions)) ?? [];
+  record(path, (await checkPage(path, url, seen)) ?? []);
   results.push({ path, ok: failures.length === before });
-  for (const link of links) {
-    if (!linkedFrom.has(link)) linkedFrom.set(link, new Set());
-    linkedFrom.get(link)!.add(path);
+}
+
+// Content pages: the publishing gate, and no pricing in their copy.
+const { body: llms } = await get("/llms.txt");
+const draftPaths: string[] = [];
+for (const page of CONTENT) {
+  const path = contentPath(page);
+  const url = path === "/" ? SITE : SITE + path;
+  const entry = sitemapEntries.find((e) => e.url === url);
+  const { status, body: html } = await get(path);
+  if (status !== 200) {
+    fail(path, `content page answers ${status}`);
+    continue;
   }
+  const robots = meta(html, "robots") ?? "";
+  const main = textOf(mainHtml(html));
+  for (const what of pricingProblems(main)) fail(path, `contains ${what}; content pages link to /pricing instead`);
+  if (page.kind === "exam" && !/Home[\s\S]*Exams/.test(JSON.stringify(jsonLdBlocks(html)))) fail(path, "breadcrumbs aren't Home › Exams › page");
+  const expectedType = page.kind === "comparison" ? "Article" : page.kind === "exam-hub" ? "CollectionPage" : "WebPage";
+  if (!jsonLdBlocks(html).some((b) => b.includes(`"@type":"${expectedType}"`))) fail(path, `no ${expectedType} JSON-LD`);
+
+  if (page.status === "draft" || (page.kind === "exam-hub" && !entry)) {
+    // A hub with no published exam pages behaves like a draft.
+    draftPaths.push(path);
+    if (!/noindex/.test(robots) || !/\bfollow\b/.test(robots)) fail(path, `draft isn't "noindex, follow" (robots "${robots}")`);
+    if (entry) fail(path, "draft is in the sitemap");
+    if (llms.includes(`(${url})`)) fail(path, "draft is in llms.txt");
+  } else {
+    if (/noindex/.test(robots)) fail(path, "published page is noindex");
+    if (!entry) fail(path, "published page isn't in the sitemap");
+    else if (page.kind !== "exam-hub" && entry.lastmod?.slice(0, 10) !== page.lastReviewed) {
+      fail(path, `sitemap lastmod ${entry.lastmod} ≠ lastReviewed ${page.lastReviewed}`);
+    }
+  }
+}
+// Drafts are linked from no crawled page — hub, footer, related links, other pages.
+for (const path of draftPaths) {
+  const from = [...(linkedFrom.get(path) ?? [])];
+  if (from.length > 0) fail(path, `draft is linked from ${from.join(", ")}`);
+}
+// The section this branch adds to /notebooklm-alternative: no prices in it.
+{
+  const { body: html } = await get("/notebooklm-alternative");
+  const section = html.match(/Built for Indian college exams[\s\S]*?<\/section>/)?.[0] ?? "";
+  if (!section) fail("/notebooklm-alternative", 'no "Built for Indian college exams" section');
+  for (const what of pricingProblems(textOf(section))) fail("/notebooklm-alternative", `exam section contains ${what}`);
+  if (section && !section.includes('href="/pricing"')) fail("/notebooklm-alternative", "exam section doesn't link to /pricing");
 }
 
 // Internal links resolve, and every sitemap page is linked from another page.
@@ -243,11 +460,17 @@ for (const url of sitemapUrls) {
   if (from.length === 0) fail(path, "in the sitemap but no page links to it");
 }
 
-// A real 404, kept out of the index.
-{
-  const { status, body } = await get(BAD_PATH);
-  if (status !== 404) fail(BAD_PATH, `status ${status}, expected 404`);
-  if (!/noindex/i.test(meta(body, "robots") ?? "")) fail(BAD_PATH, "404 page isn't noindex");
+// Renamed pages: a 308 to the new path.
+for (const { from, to } of SEO_REDIRECTS) {
+  const { status, location } = await get(from);
+  if (status !== 308 || !location?.endsWith(to)) fail(from, `expected 308 → ${to}, got ${status} → ${location}`);
+}
+
+// Real 404s, kept out of the index.
+for (const bad of BAD_PATHS) {
+  const { status, body } = await get(bad);
+  if (status !== 404) fail(bad, `status ${status}, expected 404`);
+  if (!/noindex/i.test(meta(body, "robots") ?? "")) fail(bad, "404 page isn't noindex");
 }
 
 // robots.txt
@@ -271,9 +494,63 @@ for (const url of sitemapUrls) {
   const { status, type, body } = await get("/llms.txt");
   if (status !== 200) fail("/llms.txt", `status ${status}`);
   if (!/^text\/plain;\s*charset=utf-8/i.test(type)) fail("/llms.txt", `content-type ${type}`);
-  if (!body.startsWith("# Socrate\n\n> Socrate (socrate.in)")) fail("/llms.txt", "doesn't open with # Socrate and the brand line");
+  const lines = body.split("\n");
+  if (lines[0] !== `# ${BRAND}`) fail("/llms.txt", `first line is "${lines[0]}", not "# ${BRAND}"`);
+  if (!lines[2]?.startsWith("> Socrate (socrate.in) is a study platform for college students")) fail("/llms.txt", "no one-sentence definition after the title");
+  if (lines[4] !== LLMS_DISAMBIGUATION) fail("/llms.txt", "no disambiguation line after the definition");
   if (/\bnull\b|\bundefined\b|NaN|₹null|TODO/.test(body)) fail("/llms.txt", "placeholder text");
   for (const url of sitemapUrls) if (!body.includes(`(${url})`)) fail("/llms.txt", `doesn't list ${url}`);
+}
+
+/* ─── Pricing untouched (--pricing-baseline) ─── */
+
+if (process.argv.includes("--pricing-baseline")) {
+  const baseRef = process.env.SEO_PRICING_BASE_REF ?? "main";
+  const PROTECTED = [
+    /^app\/pricing\//, /^components\/landing\/pricing\//, /^components\/site\/pricing\//, /^components\/site\/launch-offer-pill\.tsx$/,
+    /^app\/checkout\//, /^components\/checkout\//, /^app\/api\/payments\//,
+    /^lib\/(plans|pricing|offers|launch-spots|limit-copy|coupon-copy|payment)\.(ts|test\.mts)$/,
+  ];
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
+  // Committed and uncommitted changes since the merge base with the base branch.
+  const changed = new Set(
+    [git("diff", "--name-only", `${baseRef}...HEAD`), git("diff", "--name-only", "HEAD")]
+      .join("\n")
+      .split("\n")
+      .filter(Boolean),
+  );
+  for (const file of changed) {
+    if (PROTECTED.some((re) => re.test(file))) fail(file, `pricing / plans / checkout file changed against ${baseRef}`);
+  }
+  // site.config.ts may change, but not its plan keys.
+  if (changed.has("site.config.ts")) {
+    const dir = mkdtempSync(join(tmpdir(), "seo-check-config-"));
+    const before = join(dir, "before.ts");
+    writeFileSync(before, git("show", `${baseRef}:site.config.ts`));
+    const pick = (site: Record<string, unknown>) =>
+      JSON.stringify(["publicPlanIds", "featuredPlanId", "launchOfferCoupon", "fallbackPlans", "planTaglines", "pricingNotes"].map((k) => site[k]));
+    const old = (await import(pathToFileURL(before).href)).SITE;
+    const now = (await import(pathToFileURL(join(ROOT, "site.config.ts")).href)).SITE;
+    if (pick(old) !== pick(now)) fail("site.config.ts", `plan keys differ from ${baseRef}`);
+  }
+  // The rendered page equals the snapshot taken from the base branch.
+  const snapshot = readFileSync(join(ROOT, "docs/pricing-snapshot-before.html"), "utf8");
+  const { body: live } = await get("/pricing");
+  const compare = (what: string, a: string, b: string) => {
+    if (a === b) return;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    fail("/pricing", `${what} differs from docs/pricing-snapshot-before.html at …${b.slice(Math.max(0, i - 60), i + 60)}… (now …${a.slice(Math.max(0, i - 60), i + 60)}…)`);
+  };
+  compare("<title>", titleOf(live), titleOf(snapshot));
+  compare("meta description", meta(live, "description") ?? "", meta(snapshot, "description") ?? "");
+  for (const key of ["og:title", "og:description", "og:site_name", "twitter:title"]) compare(key, meta(live, key) ?? "", meta(snapshot, key) ?? "");
+  compare("<main> (plan cards, prices, badges, buttons, Offer JSON-LD)", mainHtml(live), mainHtml(snapshot));
+  // Shared markup outside <main> (header, footer, the site-wide Organization node) may differ; report it.
+  const outside = (html: string) => textOf(html.replace(mainHtml(html), ""));
+  if (outside(live) !== outside(snapshot)) warn("/pricing", "shared header/footer text differs from the snapshot (expected: footer links, brand line)");
+  const siteGraph = (html: string) => jsonLdBlocks(html).find((b) => b.includes('"@type":"Organization"')) ?? "";
+  if (siteGraph(live) !== siteGraph(snapshot)) warn("/pricing", "site-wide Organization/WebSite JSON-LD differs from the snapshot (expected: alternateName, disambiguatingDescription)");
 }
 
 /* ─── Lighthouse (optional) ─── */
@@ -308,7 +585,10 @@ if (process.argv.includes("--lighthouse")) {
 /* ─── Report ─── */
 
 for (const { path, ok } of results) console.log(`${ok ? "ok  " : "FAIL"} ${path}`);
-console.log(`\n${sitemapUrls.length} sitemap URLs, ${linkedFrom.size} internal links checked, plus /robots.txt, /llms.txt and ${BAD_PATH}.`);
+for (const page of CONTENT) console.log(`${page.status === "published" ? "pub " : "draft"} ${contentPath(page)}`);
+console.log(
+  `\n${sitemapUrls.length} sitemap URLs, ${CONTENT.length} content pages (${draftPaths.length} not indexable), ${linkedFrom.size} internal links checked, plus /robots.txt, /llms.txt, ${SEO_REDIRECTS.length} redirects and ${BAD_PATHS.length} 404s.`,
+);
 if (warnings.length) console.log(`\nWarnings:\n  ${warnings.join("\n  ")}`);
 if (failures.length) {
   console.log(`\nFailures:\n  ${failures.join("\n  ")}`);
