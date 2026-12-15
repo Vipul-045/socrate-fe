@@ -127,7 +127,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
             </div>
             <Button className="h-12 w-full rounded-lg px-6 sm:w-auto" asChild>
               <Link href="/login">
-                Get Started Free
+                Get started free
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </Button>

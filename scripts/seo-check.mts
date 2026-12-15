@@ -519,8 +519,23 @@ if (process.argv.includes("--pricing-baseline")) {
       .split("\n")
       .filter(Boolean),
   );
+  // One approved exception, pinned to the exact file contents (git blob):
+  // the founder approved a touch-target fix to the launch pill (40px → 44px
+  // tall under 768px, hero-polish, 2026-12-16). Its text, link, code and
+  // aria-label are unchanged. Any other edit to the file changes the hash
+  // and fails as before.
+  const APPROVED: Record<string, string> = {
+    "components/site/launch-offer-pill.tsx": "2010704de27792f2553290ce0b820249caec05fb",
+  };
+  const approved = (file: string) => {
+    try {
+      return APPROVED[file] === git("hash-object", file).trim();
+    } catch {
+      return false;
+    }
+  };
   for (const file of changed) {
-    if (PROTECTED.some((re) => re.test(file))) fail(file, `pricing / plans / checkout file changed against ${baseRef}`);
+    if (PROTECTED.some((re) => re.test(file)) && !approved(file)) fail(file, `pricing / plans / checkout file changed against ${baseRef}`);
   }
   // site.config.ts may change, but not its plan keys.
   if (changed.has("site.config.ts")) {

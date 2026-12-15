@@ -36,8 +36,11 @@ const rhythm = cn(
   "[--pill-room:clamp(1rem,2.5vw,2.25rem)]",
 );
 
-/* First-paint entrance, only for readers who haven't asked for less motion. */
-const rise = "motion-safe:animate-rise-in";
+/* First-paint entrance: CSS keyframes (tailwind.config.ts), so the server
+   HTML shows itself without JavaScript, and only for readers who haven't
+   asked for less motion. 6px over 280ms, 40ms apart, over by ~400ms.
+   The buttons never animate: "Get started free" is there from first paint. */
+const rise = "motion-safe:animate-hero-in";
 
 export function Hero({ showStats = true }: { showStats?: boolean }) {
   return (
@@ -62,7 +65,7 @@ export function Hero({ showStats = true }: { showStats?: boolean }) {
               40px so the narrowest phones still get three lines, not four. */}
           <h1
             className={cn(
-              "motion-safe:animate-rise-in-solid [--rise-delay:60ms]",
+              "motion-safe:animate-hero-in-solid [--rise-delay:40ms]",
               "mx-auto mt-[var(--hero-h1)] max-w-[21ch] text-[clamp(2rem,10vw,2.5rem)] font-medium leading-[1.05] tracking-[-0.02em] text-balance text-ink sm:text-[clamp(2.5rem,5vw+0.5rem,4.25rem)]",
             )}
           >
@@ -73,18 +76,13 @@ export function Hero({ showStats = true }: { showStats?: boolean }) {
           <p
             className={cn(
               rise,
-              "mx-auto mt-[var(--hero-sub)] max-w-[44rem] text-[1.125rem] leading-[1.5] tracking-[-0.008em] text-pretty text-ink-soft [--rise-delay:120ms]",
+              "mx-auto mt-[var(--hero-sub)] max-w-[44rem] text-[1.125rem] leading-[1.5] tracking-[-0.008em] text-pretty text-ink-soft [--rise-delay:80ms]",
             )}
           >
             {HERO_SUBHEAD}
           </p>
 
-          <div
-            className={cn(
-              rise,
-              "mt-[var(--hero-cta)] flex flex-col items-stretch justify-center gap-2.5 [--rise-delay:180ms] sm:flex-row sm:items-center sm:gap-3",
-            )}
-          >
+          <div className="mt-[var(--hero-cta)] flex flex-col items-stretch justify-center gap-2.5 sm:flex-row sm:items-center sm:gap-3">
             <Button size="lg" className={heroButton} asChild>
               <Link href="/login?mode=signup">
                 Get started free
@@ -99,7 +97,7 @@ export function Hero({ showStats = true }: { showStats?: boolean }) {
             </Button>
           </div>
 
-          <p className={cn(rise, "mt-[var(--hero-note)] text-[0.8125rem] tracking-[0.01em] text-ink-muted [--rise-delay:240ms]")}>
+          <p className={cn(rise, "mt-[var(--hero-note)] text-[0.8125rem] tracking-[0.01em] text-ink-muted [--rise-delay:120ms]")}>
             {HERO_NOTE}
           </p>
         </HeroScrollFade>
@@ -107,7 +105,7 @@ export function Hero({ showStats = true }: { showStats?: boolean }) {
         {/* The real app: a lecture PDF beside the notes made from it.
             width/height come from the import, so the space is held before
             it loads (no layout shift). */}
-        <div className="mx-auto mt-[var(--hero-preview)] max-w-[1040px] overflow-hidden rounded-well border border-line motion-safe:animate-rise-in-solid [--rise-delay:240ms]">
+        <div className="mx-auto mt-[var(--hero-preview)] max-w-[1040px] overflow-hidden rounded-well border border-line motion-safe:animate-hero-in-solid [--rise-delay:120ms]">
           <Image
             src={appPreview}
             alt="Socrate showing a lecture PDF on cellular respiration beside study notes made from it"

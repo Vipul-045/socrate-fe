@@ -27,9 +27,10 @@ export function LaunchOfferPill() {
   const off = view.status === "hidden";
 
   return (
+    // --pill-h: the pill's height, 44px under 768px (a full touch target), 40px above.
     <div
-      className="flex items-start justify-center motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-calm"
-      style={{ height: off ? "var(--pill-room)" : "calc(2.5rem + 28px)" }}
+      className="flex items-start justify-center [--pill-h:2.75rem] motion-safe:transition-[height] motion-safe:duration-300 motion-safe:ease-calm md:[--pill-h:2.5rem]"
+      style={{ height: off ? "var(--pill-room)" : "calc(var(--pill-h) + 28px)" }}
       data-testid="launch-pill-slot"
     >
       {view.status === "shown" ? <Pill spots={view.spots} /> : view.status === "code" ? <CodePill code={LAUNCH_OFFER_CODE} /> : null}
@@ -49,7 +50,7 @@ function useEntered() {
 
 const pillClass = (entered: boolean) =>
   cn(
-    "group inline-flex h-10 min-w-0 max-w-full items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-[15px] leading-none text-[#faf9f6]",
+    "group inline-flex h-[var(--pill-h)] min-w-0 max-w-full items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-[15px] leading-none text-[#faf9f6]",
     "shadow-[inset_0_0_0_1px_rgb(250_249_246/0.1)] hover:bg-ink-hover hover:shadow-[inset_0_0_0_1px_rgb(250_249_246/0.2)]",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper",
     "motion-safe:transition-[opacity,transform,background-color,box-shadow] motion-safe:duration-300 motion-safe:ease-calm",
