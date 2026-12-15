@@ -11,6 +11,7 @@ import {
   TextLink,
 } from "@/components/site/primitives";
 import { LANDING_PAGES } from "@/lib/landing-pages";
+import { publishedSeoPages, seoPagePath } from "@/lib/seo-pages";
 import { allowanceSentence, freePlan, getPublicPlans } from "@/lib/plans";
 import { pageMetadata } from "@/lib/seo";
 
@@ -18,7 +19,7 @@ import { pageMetadata } from "@/lib/seo";
 export const revalidate = 3600;
 
 export const metadata = pageMetadata({
-  title: "Features: PDF Study, Quizzes, Flashcards & Notes",
+  title: "Features: Quizzes, Flashcards & Notes",
   description:
     "The study tools in Socrate, for your own PDFs: answers that cite the source page, search inside documents, quizzes, flashcards and notes you can export.",
   path: "/features",
@@ -34,7 +35,7 @@ export default async function FeaturesPage() {
           <PageHeader
             eyebrow="Features"
             title="Every study tool, straight from your own notes and PDFs"
-            lede="Socrate is a study platform built around the material you're actually examined on. Upload a PDF once, then understand it, practise on it and revise from it. Here's what each feature does and how students use it."
+            lede="Socrate (socrate.in) is a study platform for college students, built around the material you're actually examined on. Upload a PDF once, then understand it, practise on it and revise from it. Here's what each feature does and how students use it."
           />
           <FeatureGrid />
         </Container>
@@ -94,9 +95,12 @@ export default async function FeaturesPage() {
             </Reveal>
             <Reveal delay={0.1} className="lg:col-span-6 lg:col-start-7">
               <ul className="border-t border-line-strong">
-                {LANDING_PAGES.map((page) => (
-                  <li key={page.slug} className="border-b border-line-strong py-4">
-                    <TextLink href={`/${page.slug}`} className="text-base font-medium">
+                {[
+                  ...LANDING_PAGES.filter((page) => page.index).map((page) => ({ href: `/${page.slug}`, h1: page.h1 })),
+                  ...publishedSeoPages("comparison").map((page) => ({ href: seoPagePath(page), h1: page.h1 })),
+                ].map((page) => (
+                  <li key={page.href} className="border-b border-line-strong py-4">
+                    <TextLink href={page.href} className="text-base font-medium">
                       {page.h1}
                     </TextLink>
                   </li>

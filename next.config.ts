@@ -1,9 +1,14 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
 
+import { SEO_REDIRECTS } from './content/pages/redirects';
 import { checkSiteConfig } from './site.config';
 
 const nextConfig: NextConfig = {
+  // Renamed exam and comparison pages keep their old URLs working: 308 to the new path.
+  async redirects() {
+    return SEO_REDIRECTS.map(({ from, to }) => ({ source: from, destination: to, permanent: true }));
+  },
   images: {
     remotePatterns: [
       {

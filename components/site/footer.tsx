@@ -2,22 +2,30 @@ import Link from "next/link";
 
 import { Container, MonoLabel, Rule } from "@/components/site/primitives";
 import { FOOTER_LINKS } from "@/lib/content";
-import { EXAM_PAGES } from "@/lib/exam-pages";
 import { LANDING_PAGES } from "@/lib/landing-pages";
+import { examHubIndexable, publishedSeoPages, seoPagePath } from "@/lib/seo-pages";
 import { SITE, SOCIAL_LABELS } from "@/site.config";
+
+/* Generated from the content: only published pages are listed, so a draft
+   exam or comparison page is never linked from here. */
+const examLinks = publishedSeoPages("exam").map((page) => ({ label: page.label, href: seoPagePath(page) }));
 
 const COLUMNS = [
   {
     title: "Study tools",
-    links: LANDING_PAGES.map((page) => ({ label: page.label, href: `/${page.slug}` })),
-  },
-  {
-    title: "Exams",
     links: [
-      ...EXAM_PAGES.map((page) => ({ label: page.label, href: `/exams/${page.slug}` })),
-      { label: "All exam guides", href: "/exams" },
+      ...LANDING_PAGES.filter((page) => page.index).map((page) => ({ label: page.label, href: `/${page.slug}` })),
+      ...publishedSeoPages("comparison").map((page) => ({ label: page.label, href: seoPagePath(page) })),
     ],
   },
+  ...(examLinks.length > 0
+    ? [
+        {
+          title: "Exams",
+          links: [...examLinks, ...(examHubIndexable() ? [{ label: "All exam guides", href: "/exams" }] : [])],
+        },
+      ]
+    : []),
   { title: "Socrate", links: [...FOOTER_LINKS] },
 ];
 
