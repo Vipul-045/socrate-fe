@@ -72,21 +72,6 @@ export const STUDY_PILLARS = [
   },
 ] as const;
 
-export const VALUE_PROPS = [
-  {
-    title: "Free to start",
-    description: "No card required",
-  },
-  {
-    title: "Instant AI insights",
-    description: "Summarize, ask, and quiz from your PDFs",
-  },
-  {
-    title: "Built for students",
-    description: "Learn faster without any confusion",
-  },
-] as const;
-
 export const SHOWCASE = {
   understand: {
     eyebrow: "01 — Understand",

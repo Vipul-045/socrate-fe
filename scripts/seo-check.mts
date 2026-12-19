@@ -577,11 +577,18 @@ if (process.argv.includes("--lighthouse")) {
   const dir = mkdtempSync(join(tmpdir(), "seo-check-lh-"));
   for (const path of ["/", "/pricing", "/pdf-to-quiz"]) {
     const out = join(dir, `${path.replace(/\W/g, "_") || "home"}.json`);
-    execFileSync("npx", [
+    const args = [
       "-y", "lighthouse@12.6.1", BASE + path, "--form-factor=mobile",
       "--only-categories=performance,accessibility,seo,best-practices",
       "--chrome-flags=--headless=new", "--output=json", `--output-path=${out}`, "--quiet",
-    ], { stdio: "inherit" });
+    ];
+    // Windows has npx.cmd, not npx, and Node only runs .cmd files through a
+    // shell — so there, quote any argument with a space in it.
+    if (process.platform === "win32") {
+      execFileSync("npx.cmd", args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg)), { stdio: "inherit", shell: true });
+    } else {
+      execFileSync("npx", args, { stdio: "inherit" });
+    }
     const report = JSON.parse(readFileSync(out, "utf8"));
     const score = (key: string) => Math.round(report.categories[key].score * 100);
     const perf = score("performance");

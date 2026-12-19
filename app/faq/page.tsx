@@ -10,7 +10,7 @@ import {
 } from "@/components/site/primitives";
 import { getFaqs } from "@/lib/content";
 import { getPublicPlans } from "@/lib/plans";
-import { faqJsonLd, pageMetadata } from "@/lib/seo";
+import { PAGE_TRAILS, faqJsonLd, pageMetadata } from "@/lib/seo";
 
 // Answers that state a price or a limit read the plans (lib/plans.ts).
 export const revalidate = 3600;
@@ -33,7 +33,7 @@ export default async function FaqPage() {
       <Section>
         <Container>
           <PageHeader
-            eyebrow="FAQ"
+            trail={PAGE_TRAILS.faq}
             title="Frequently asked questions"
             lede={
               <>

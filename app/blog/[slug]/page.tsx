@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { SiteShell } from "@/components/site/site-shell";
 import { Button } from "@/components/ui/button";
+import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { Container, MonoLabel } from "@/components/site/primitives";
 import { JsonLd } from "@/components/site/json-ld";
 import { POSTS, getPost, formatPostDate, type Block } from "@/lib/blog";
-import { blogPostJsonLd, pageMetadata } from "@/lib/seo";
+import { postOgAlt } from "@/lib/og";
+import { blogPostJsonLd, blogPostTrail, ogImagePath, pageMetadata } from "@/lib/seo";
 
 type Params = Promise<{ slug: string }>;
 
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: { params: Params }) {
       modifiedTime: post.updated ?? post.date,
       section: post.category,
     },
+    image: { url: ogImagePath(`/blog/${post.slug}`), alt: postOgAlt(post) },
   });
 }
 
@@ -87,16 +90,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
       <article className="bg-paper pb-[clamp(3.5rem,7vw,5.5rem)] pt-[clamp(3rem,6vw,5rem)]">
         <Container>
           <div className="mx-auto max-w-[680px]">
-          <Link
-            href="/blog"
-            className="group -mt-3 mb-[calc(clamp(2rem,4vw,3rem)_-_0.75rem)] inline-flex items-center gap-2 py-3 text-[13px] font-medium text-ink-soft transition-colors hover:text-ink"
-          >
-            <ArrowLeft
-              className="h-3.5 w-3.5 transition-transform duration-200 ease-calm group-hover:-translate-x-1"
-              aria-hidden
-            />
-            All essays
-          </Link>
+          <Breadcrumbs trail={blogPostTrail(post)} className="mb-[clamp(2rem,4vw,3rem)]" />
 
           <header className="border-b border-line-strong pb-[clamp(1.75rem,3.4vw,2.5rem)]">
             <div className="mb-[clamp(1.25rem,2.4vw,1.75rem)] flex flex-wrap gap-[18px]">

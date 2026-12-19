@@ -1,5 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
+import { Breadcrumbs } from "@/components/site/breadcrumbs";
+import type { Crumb } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ *
@@ -135,12 +137,15 @@ export function SectionHeading({
  * ------------------------------------------------------------------ */
 export function PageHeader({
   eyebrow,
+  trail,
   title,
   lede,
   action,
   className,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
+  /** Breadcrumbs, shown in the eyebrow's place. Pass the trail the page's JSON-LD uses. */
+  trail?: readonly Crumb[];
   title: React.ReactNode;
   lede?: React.ReactNode;
   action?: React.ReactNode;
@@ -148,9 +153,13 @@ export function PageHeader({
 }) {
   return (
     <div className={cn("pb-[clamp(2.5rem,5vw,3.75rem)]", className)}>
-      <MonoLabel className="mb-[clamp(1.375rem,3vw,1.875rem)] animate-rise-in tracking-[0.16em] text-ink-soft">
-        {eyebrow}
-      </MonoLabel>
+      {trail ? (
+        <Breadcrumbs trail={trail} className="mb-[clamp(1.375rem,3vw,1.875rem)] animate-rise-in" />
+      ) : eyebrow ? (
+        <MonoLabel className="mb-[clamp(1.375rem,3vw,1.875rem)] animate-rise-in tracking-[0.16em] text-ink-soft">
+          {eyebrow}
+        </MonoLabel>
+      ) : null}
       <div className="flex flex-col gap-7 md:flex-row md:items-end md:justify-between md:gap-10">
         <div>
           <h1 className="max-w-[760px] animate-rise-in-solid text-page text-balance [--rise-delay:60ms]">

@@ -15,6 +15,7 @@ import {
   planTaglineFor,
   type SitePlan,
 } from "@/lib/plans";
+import { PAGE_TRAILS } from "@/lib/seo";
 import { SITE } from "@/site.config";
 import { cn } from "@/lib/utils";
 import { PlanAction, PlanBadge } from "./pricing-client";
@@ -102,7 +103,7 @@ export function Pricing({ plans }: { plans: SitePlan[] }) {
     <Section id="pricing" className="pb-[clamp(4rem,8vw,6.5rem)]">
       <Container>
         <PageHeader
-          eyebrow="Pricing"
+          trail={PAGE_TRAILS.pricing}
           title="Simple, transparent pricing"
           lede={
             free

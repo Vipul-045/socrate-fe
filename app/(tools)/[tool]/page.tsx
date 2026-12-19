@@ -70,7 +70,7 @@ function examLinks() {
 }
 
 function toView(page: Content): LandingView {
-  const section =
+  const crumb =
     page.kind === "comparison"
       ? { eyebrow: "Comparison", crumb: { name: "Comparisons", path: "/features" } }
       : { eyebrow: "Study tools", crumb: { name: "Study tools", path: "/features" } };
@@ -81,8 +81,7 @@ function toView(page: Content): LandingView {
   return {
     path: `/${page.slug}`,
     campaign: page.slug,
-    eyebrow: section.eyebrow,
-    trail: [section.crumb, { name: page.label, path: `/${page.slug}` }],
+    trail: [crumb, { name: page.label, path: `/${page.slug}` }],
     title: page.title,
     description: page.description,
     h1: page.h1,

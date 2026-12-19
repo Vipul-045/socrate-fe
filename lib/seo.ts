@@ -65,6 +65,14 @@ export const OG_IMAGE = {
   alt: `${SITE_NAME}: Drop your notes. Walk out knowing everything. The study platform for notes, quizzes and revision.`,
 };
 
+/**
+ * A page's own share card: /og/pdf-to-quiz, /og/blog/<slug>. Served by
+ * app/og/…/route.tsx, drawn by lib/og.tsx. Pages without one use OG_IMAGE.
+ */
+export function ogImagePath(pagePath: string): string {
+  return `/og${pagePath}`;
+}
+
 /** public/icon.png, the logo in structured data. */
 const LOGO = { path: "/icon.png", width: 1166, height: 930 };
 
@@ -232,7 +240,28 @@ export function siteJsonLd() {
   };
 }
 
-export function breadcrumbs(...trail: { name: string; path: string }[]) {
+/** One step of a breadcrumb trail. Home is implied and never listed. */
+export type Crumb = { name: string; path: string };
+
+/**
+ * Trails for pages that aren't built from a content file. The page renders
+ * <Breadcrumbs trail={…} /> and its JSON-LD calls breadcrumbs(...) with the
+ * same entry, so the two always match.
+ */
+export const PAGE_TRAILS = {
+  pricing: [{ name: "Pricing", path: "/pricing" }],
+  faq: [{ name: "FAQ", path: "/faq" }],
+  about: [{ name: "About", path: "/about" }],
+} as const satisfies Record<string, readonly Crumb[]>;
+
+export function blogPostTrail(post: Pick<Post, "slug" | "title">): Crumb[] {
+  return [
+    { name: "Blog", path: "/blog" },
+    { name: post.title, path: `/blog/${post.slug}` },
+  ];
+}
+
+export function breadcrumbs(...trail: readonly Crumb[]) {
   return {
     "@type": "BreadcrumbList",
     itemListElement: [{ name: "Home", path: "/" }, ...trail].map((crumb, i) => ({
@@ -320,7 +349,7 @@ export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
     "@graph": [
       webApplication(plans),
       faqPage("/pricing", faqs),
-      breadcrumbs({ name: "Pricing", path: "/pricing" }),
+      breadcrumbs(...PAGE_TRAILS.pricing),
     ],
   };
 }
@@ -328,7 +357,7 @@ export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
 export function faqJsonLd(faqs: readonly FaqItem[]) {
   return {
     "@context": "https://schema.org",
-    "@graph": [faqPage("/faq", faqs), breadcrumbs({ name: "FAQ", path: "/faq" })],
+    "@graph": [faqPage("/faq", faqs), breadcrumbs(...PAGE_TRAILS.faq)],
   };
 }
 
@@ -345,7 +374,7 @@ export function aboutJsonLd() {
         isPartOf: { "@id": WEBSITE_ID },
         about: ORGANIZATION_REF,
       },
-      breadcrumbs({ name: "About", path: "/about" }),
+      breadcrumbs(...PAGE_TRAILS.about),
     ],
   };
 }
@@ -399,7 +428,7 @@ export function blogPostJsonLd(post: Post) {
         mainEntityOfPage: { "@type": "WebPage", "@id": url },
         image: {
           "@type": "ImageObject",
-          url: absoluteUrl(OG_IMAGE.url),
+          url: absoluteUrl(ogImagePath(`/blog/${post.slug}`)),
           width: OG_IMAGE.width,
           height: OG_IMAGE.height,
         },
@@ -412,10 +441,7 @@ export function blogPostJsonLd(post: Post) {
         publisher: ORGANIZATION_REF,
         isPartOf: { "@id": WEBSITE_ID },
       },
-      breadcrumbs(
-        { name: "Blog", path: "/blog" },
-        { name: post.title, path: `/blog/${post.slug}` },
-      ),
+      breadcrumbs(...blogPostTrail(post)),
     ],
   };
 }
