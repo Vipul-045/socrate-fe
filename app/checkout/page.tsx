@@ -41,6 +41,8 @@ import {
 } from "@/lib/services";
 import type { RazorpayPaymentResponse } from "@/types/razorpay";
 import { cn } from "@/lib/utils";
+import { isLimitKey, limitLine } from "@/lib/limit-copy";
+import { priceCopy } from "@/lib/coupon-copy";
 
 /* ─── /checkout?planId=…&currency=…&returnTo=…&order=… ───
    One payment for one period of a package. The package, its price and
@@ -171,6 +173,12 @@ function useReturnPath(param: string | null) {
 
 const CURRENCY = /^[A-Z]{3}$/;
 
+/** ?coupon=, if it looks like a code (the field's own 64-character limit). */
+function couponFromUrl(value: string | null): string | null {
+  const code = value?.trim() ?? "";
+  return /^[A-Za-z0-9_-]{1,64}$/.test(code) ? code.toUpperCase() : null;
+}
+
 function CheckoutPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -178,6 +186,9 @@ function CheckoutPageInner() {
   const currencyParam = searchParams.get("currency")?.toUpperCase() ?? null;
   const returnParam = searchParams.get("returnTo");
   const orderParam = searchParams.get("order");
+  // A code to open the coupon field with (the launch offer's, from /pricing).
+  // Only filled in: it's applied, checked and priced by the usual Apply.
+  const couponParam = couponFromUrl(searchParams.get("coupon"));
   const backHref = useReturnPath(returnParam);
 
   const { userInfo, isLoading: sessionLoading, isUnreachable: sessionUnreachable, refresh } = useUser();
@@ -233,10 +244,12 @@ function CheckoutPageInner() {
       if (planId) params.set("planId", planId);
       if (nextCurrency) params.set("currency", nextCurrency);
       if (returnParam) params.set("returnTo", returnParam);
+      // Kept, so Back and Forward bring the field back with the code in it.
+      if (couponParam) params.set("coupon", couponParam);
       if (order) params.set("order", order);
       return `/checkout?${params.toString()}`;
     },
-    [planId, returnParam, currency],
+    [planId, returnParam, currency, couponParam],
   );
 
   const forgetOrder = useCallback(() => {
@@ -401,6 +414,16 @@ function CheckoutPageInner() {
       ]);
       if (run.current !== id) return;
 
+      // A coupon took the whole price off: nothing to pay, the plan is
+      // already granted (or finishing — the status route completes it).
+      if (data?.free && data.order?.id) {
+        const order = data.order.id;
+        orderId.current = order;
+        router.replace(checkoutUrl(order), { scroll: false });
+        if (data.status === "paid") return void (await finishPaid(id));
+        return void settle(order, "payment");
+      }
+
       if (!scriptLoaded || !window.Razorpay) {
         return setPhase({
           kind: "ready",
@@ -502,6 +525,7 @@ function CheckoutPageInner() {
     period,
     userInfo,
     confirmPayment,
+    finishPaid,
     settle,
     refresh,
     sessionEnded,
@@ -589,6 +613,8 @@ function CheckoutPageInner() {
 
   const breakdown = coupon.breakdown ?? summary?.breakdown ?? null;
   const total = breakdown ? formatAmount(breakdown.totalAmount, breakdown.currency) : null;
+  /** A coupon takes the whole price off: no payment window, the plan is granted at once. */
+  const freeOrder = !!coupon.applied && breakdown?.totalAmount === 0;
 
   switch (phase.kind) {
     case "loading":
@@ -847,6 +873,8 @@ function CheckoutPageInner() {
   const busy = phase.kind === "starting" || phase.kind === "open";
   const price = formatAmount(summary.breakdown.baseAmount, summary.breakdown.currency);
   const discount = breakdown.discountAmount ?? 0;
+  // "₹399 → ₹0" once a coupon is on, and the note under Due today.
+  const priced = priceCopy(breakdown, formatAmount);
   const tagline = planTagline(pkg.name, pkg.description);
   const currencies = pkg.prices ?? [];
   const purchase = summary.purchase;
@@ -857,7 +885,8 @@ function CheckoutPageInner() {
     ...(pkg.features ?? []),
     ...(listed?.planFeatures ?? [])
       .filter((f) => f.enabled && typeof f.limit === "number")
-      .map((f) => `${f.limit} ${f.featureKey.replace(/_/g, " ")} / ${featurePeriod}`),
+      // "300 quizzes per month (up to 15 a day)", worded as /pricing words them.
+      .map((f) => (isLimitKey(f.featureKey) ? limitLine(f.featureKey, f.limit, f.dailyLimit, featurePeriod) : `${f.limit} ${f.featureKey.replace(/_/g, " ")} / ${featurePeriod}`)),
   ];
 
   return (
@@ -905,8 +934,22 @@ function CheckoutPageInner() {
               </div>
             )}
           </div>
-          <p className="mt-1.5 flex items-baseline gap-1.5">
-            <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">{price}</span>
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
+            {priced.was && appliedCoupon ? (
+              <>
+                <span className="text-[1.375rem] leading-none tracking-[-0.03em] text-ink-muted line-through tabular-nums">
+                  <span className="sr-only">Was </span>
+                  {priced.was}
+                </span>
+                <span aria-hidden className="text-ink-muted">→</span>
+                <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">
+                  <span className="sr-only">now </span>
+                  {priced.now}
+                </span>
+              </>
+            ) : (
+              <span className="text-[1.875rem] font-medium leading-none tracking-[-0.035em] text-ink tabular-nums">{price}</span>
+            )}
             <span className="text-small text-ink-soft">/{period}</span>
           </p>
 
@@ -936,10 +979,10 @@ function CheckoutPageInner() {
               Includes {breakdown.gstPercent}% GST ({formatAmount(breakdown.gstAmount, breakdown.currency)})
             </p>
           ) : null}
-          <p className="mt-1.5 text-right text-[13px] text-ink-muted">One-time payment · Doesn&apos;t renew automatically</p>
+          <p className="mt-1.5 text-right text-[13px] text-ink-muted">{priced.note}</p>
 
           <div className="mt-5 border-t border-line pt-4">
-            <CouponField coupon={coupon} disabled={busy} />
+            <CouponField coupon={coupon} disabled={busy} initialCode={couponParam} />
           </div>
 
           {phase.kind === "ready" && phase.notice ? (
@@ -960,15 +1003,17 @@ function CheckoutPageInner() {
             {busy ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden />
-                {phase.kind === "open" ? "Waiting for payment…" : "Starting secure checkout…"}
+                {phase.kind === "open" ? "Waiting for payment…" : freeOrder ? "Activating your plan…" : "Starting secure checkout…"}
               </>
+            ) : freeOrder ? (
+              `Get ${pkg?.name ?? "plan"} free`
             ) : (
               `Pay ${total}`
             )}
           </Button>
 
           <p className="mt-4 flex items-center justify-center gap-1.5 text-[13px] text-ink-muted">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> Secured by Razorpay
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden /> {freeOrder ? "No payment needed" : "Secured by Razorpay"}
           </p>
         </section>
 

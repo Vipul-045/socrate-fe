@@ -8,8 +8,8 @@
  */
 
 import { POSTS, latestPosts } from "@/lib/blog";
-import { EXAM_PAGES } from "@/lib/exam-pages";
 import { LANDING_PAGES } from "@/lib/landing-pages";
+import { examHubIndexable, getExamHub, isPublished, publishedSeoPages, seoPagePath, seoPages } from "@/lib/seo-pages";
 import { SITE } from "@/site.config";
 
 export type RouteEntry = {
@@ -38,21 +38,32 @@ export function siteRoutes(): RouteEntry[] {
       index: page.index,
       lastModified: SITE.lastReviewed,
     })),
+    // Content-model pages (content/pages): drafts are index: false, so they
+    // stay out of the sitemap and llms.txt; lastmod is the page's lastReviewed.
+    ...seoPages("comparison").map((page) => ({
+      path: seoPagePath(page),
+      name: page.h1,
+      summary: page.intro,
+      group: "comparisons" as const,
+      index: isPublished(page),
+      lastModified: page.lastReviewed,
+    })),
     {
       path: "/exams",
       name: "Exam guides",
-      summary: "Guides to revising for specific exams from your own PDFs.",
+      summary: getExamHub().intro,
       group: "exams",
-      index: EXAM_PAGES.some((page) => page.index),
-      lastModified: SITE.lastReviewed,
+      index: examHubIndexable(),
+      // The newest review among the hub and the pages it lists.
+      lastModified: [getExamHub(), ...publishedSeoPages("exam")].map((page) => page.lastReviewed).sort().at(-1),
     },
-    ...EXAM_PAGES.map((page) => ({
-      path: `/exams/${page.slug}`,
+    ...seoPages("exam").map((page) => ({
+      path: seoPagePath(page),
       name: page.h1,
-      summary: page.answer,
+      summary: page.intro,
       group: "exams" as const,
-      index: page.index,
-      lastModified: SITE.lastReviewed,
+      index: isPublished(page),
+      lastModified: page.lastReviewed,
     })),
     {
       path: "/blog",

@@ -18,6 +18,8 @@ export type Block =
 export type Post = {
   slug: string;
   title: string;
+  /** The <title> before the " — Socrate (socrate.in)" suffix, ≤ 37 characters, when `title` is longer. */
+  metaTitle?: string;
   date: string; // ISO — formatted at render time
   /** ISO, when a post is revised after publishing. dateModified falls back to `date`. */
   updated?: string;
@@ -33,6 +35,7 @@ export const POSTS: Post[] = [
   {
     slug: "why-re-reading-your-notes-doesnt-work",
     title: "Why re-reading your notes doesn't work",
+    metaTitle: "Why Re-reading Notes Doesn't Work",
     date: "2026-03-24",
     readingMinutes: 6,
     category: "Study methods",
@@ -96,6 +99,7 @@ export const POSTS: Post[] = [
   {
     slug: "how-we-built-an-ai-tutor-that-cites-its-sources",
     title: "How we built an AI tutor that cites its sources",
+    metaTitle: "An AI Tutor That Cites Its Sources",
     date: "2026-03-11",
     readingMinutes: 4,
     category: "Product",

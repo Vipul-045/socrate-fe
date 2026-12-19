@@ -20,9 +20,11 @@ export async function GET() {
   const group = (name: RouteEntry["group"]) => routes.filter((route) => route.group === name).map(link);
 
   const body = [
-    `# ${SITE.name}`,
+    `# ${SITE.displayName}`,
     "",
     `> ${SITE.brandLine}`,
+    "",
+    "Not related to the philosopher Socrates or to other products named Socrate.",
     "",
     "Key facts:",
     "- Socrate is a study platform: upload, understand, practise and revise in one place. AI-powered, page-cited answers are one capability within it.",

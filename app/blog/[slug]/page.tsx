@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   const post = getPost((await params).slug);
   if (!post) return { title: "Not found" };
   return pageMetadata({
-    title: post.title,
+    title: post.metaTitle ?? post.title,
     description: post.description,
     path: `/blog/${post.slug}`,
     article: {
@@ -121,7 +121,7 @@ export default async function BlogPostPage({ params }: { params: Params }) {
             </div>
             <Button className="h-12 w-full rounded-lg px-6 sm:w-auto" asChild>
               <Link href="/login">
-                Get Started Free
+                Get started free
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden />
               </Link>
             </Button>

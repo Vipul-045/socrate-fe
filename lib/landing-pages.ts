@@ -33,16 +33,23 @@ export type Comparison = {
   weFit: { heading: string; points: string[] };
 };
 
-export type Section = { heading: string; paragraphs: string[] };
+export type Section = {
+  heading: string;
+  paragraphs: string[];
+  /** Links listed under the paragraphs. */
+  links?: { label: string; href: string }[];
+  /** Fill `links` with the published exam pages (lib/seo-pages.ts), so a draft is never linked. */
+  examLinks?: boolean;
+};
 
 export type LandingPage = {
   slug: string;
   kind: "tool" | "comparison";
   /** Footer and related-link label. */
   label: string;
-  /** The whole <title>, ≤ 60 characters. */
+  /** The <title> before the " — Socrate (socrate.in)" suffix, ≤ 37 characters. */
   title: string;
-  /** Meta description, 70–155 characters. */
+  /** Meta description, 120–160 characters. */
   description: string;
   h1: string;
   /** First sentence answers the search directly, names Socrate, < 30 words. */
@@ -75,7 +82,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "pdf-to-quiz",
     kind: "tool",
     label: "PDF to quiz",
-    title: "PDF to Quiz Generator for Students — Socrate",
+    title: "PDF to Quiz Generator for Students",
     description:
       "Turn any PDF into a quiz. Socrate writes multiple-choice and exam-style questions from your notes, and every review points back to the section it used.",
     h1: "PDF to quiz generator for students",
@@ -130,7 +137,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "pdf-to-flashcards",
     kind: "tool",
     label: "PDF to flashcards",
-    title: "Make Flashcards from a PDF — Socrate",
+    title: "Make Flashcards from a PDF",
     description:
       "Make flashcards from a PDF in seconds. Socrate turns the key terms, definitions and concepts in your notes into a deck you can review before the exam.",
     h1: "Make flashcards from a PDF",
@@ -185,7 +192,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "notes-from-pdf",
     kind: "tool",
     label: "Notes from PDF",
-    title: "Make Study Notes from a PDF — Socrate",
+    title: "Make Study Notes from a PDF",
     description:
       "Make study notes from any PDF. Socrate reads every page and builds revision notes — key concepts, definitions, summaries — you can download as a PDF.",
     h1: "Make study notes from a PDF",
@@ -240,7 +247,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "chat-with-pdf",
     kind: "tool",
     label: "Chat with PDF",
-    title: "Chat with Your Lecture Notes PDF, with Citations — Socrate",
+    title: "Chat with a PDF, with Page Citations",
     description:
       "Ask questions about your lecture notes PDF and get answers that cite the page and section they used. Socrate says so when your PDF doesn't cover it.",
     h1: "Chat with your lecture notes PDF, with page citations",
@@ -295,7 +302,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "socrate-vs-knowt",
     kind: "comparison",
     label: "Socrate vs Knowt",
-    title: "Socrate vs Knowt: Which Is Better for Studying from PDFs?",
+    title: "Socrate vs Knowt: PDF Study Compared",
     description:
       "Socrate vs Knowt, compared from each one's own site: file uploads, page-cited answers, flashcards, practice tests, exam hubs, apps and pricing.",
     h1: "Socrate vs Knowt: which is better for studying from PDFs?",
@@ -410,7 +417,7 @@ export const LANDING_PAGES: LandingPage[] = [
     slug: "notebooklm-alternative",
     kind: "comparison",
     label: "NotebookLM alternative",
-    title: "NotebookLM Alternative for College Students — Socrate",
+    title: "NotebookLM Alternative for Students",
     description:
       "A NotebookLM alternative built for exams: Socrate answers from your PDFs with page citations, builds timed practice exams, and is priced in rupees.",
     h1: "NotebookLM alternative for college students",
@@ -511,6 +518,17 @@ export const LANDING_PAGES: LandingPage[] = [
     },
     goodToKnow: [
       "NotebookLM's details come from Google's help pages, linked in the table, as of the date above. Google lists its usage limits as subject to change.",
+    ],
+    sections: [
+      {
+        heading: "Built for Indian college exams",
+        paragraphs: [
+          "Most college exams in India are set on the syllabus your university publishes and the material your college teaches from: module notes, prescribed chapters and previous papers. Socrate works from exactly that. Upload each module or subject as a PDF, check every explanation against the page it cites, then practise with quizzes, flashcards and timed practice exams built from the same file.",
+          "Plans are priced in rupees and paid through Razorpay with UPI or cards. Our exam guides walk through a week of revision for specific exams.",
+        ],
+        examLinks: true,
+        links: [{ label: "See current plans", href: "/pricing" }],
+      },
     ],
     faqs: [
       { q: "Is Socrate better than NotebookLM?", a: "For studying for exams from PDFs, Socrate is built for that job, with timed practice exams and downloadable notes. NotebookLM supports many more source types and adds audio and video overviews." },

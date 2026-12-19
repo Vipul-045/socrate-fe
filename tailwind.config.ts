@@ -161,10 +161,23 @@ const config: Config = {
           from: { transform: "translateY(16px)" },
           to: { transform: "none" },
         },
+        // The home hero's shorter entrance (hero.tsx): 6px, 280ms, so the
+        // whole sequence is over by about 400ms. Plain CSS, so it runs
+        // without JavaScript; the -solid one never hides its text.
+        "hero-in": {
+          from: { opacity: "0", transform: "translateY(6px)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "hero-in-solid": {
+          from: { transform: "translateY(6px)" },
+          to: { transform: "none" },
+        },
       },
       animation: {
         "rise-in": "rise-in 0.6s cubic-bezier(.2,.7,.3,1) var(--rise-delay, 0ms) both",
         "rise-in-solid": "rise-in-solid 0.6s cubic-bezier(.2,.7,.3,1) var(--rise-delay, 0ms) both",
+        "hero-in": "hero-in 280ms cubic-bezier(.2,.7,.3,1) var(--rise-delay, 0ms) both",
+        "hero-in-solid": "hero-in-solid 280ms cubic-bezier(.2,.7,.3,1) var(--rise-delay, 0ms) both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.6s ease-out forwards",

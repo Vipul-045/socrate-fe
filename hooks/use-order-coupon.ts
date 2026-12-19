@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/Api";
+import { couponRefusalCopy } from "@/lib/coupon-copy";
 import { validateOrderCoupon, type AppliedOrderCoupon, type OrderPriceBreakdown } from "@/lib/services";
 
 /* The coupon on the checkout. The browser only ever holds a code, the label
@@ -26,9 +27,10 @@ import { validateOrderCoupon, type AppliedOrderCoupon, type OrderPriceBreakdown 
 /** The backend's reason a code doesn't apply, or null if `err` is something else. */
 export function couponRefusal(err: unknown): string | null {
   if (!(err instanceof ApiError) || err.status !== 400) return null;
-  const body = err.body as { code?: string; message?: string } | null;
+  const body = err.body as { code?: string; reason?: string; message?: string } | null;
   if (body?.code !== "COUPON_INVALID") return null;
-  return body.message || "That coupon code isn't valid.";
+  // Worded by the backend's reason: fully redeemed, already used, not eligible, expired, …
+  return couponRefusalCopy(body.reason, body.message);
 }
 
 function checkFailure(err: unknown): string {

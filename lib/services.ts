@@ -22,6 +22,8 @@ export interface PlanFeature {
   featureKey: string;
   enabled: boolean;
   limit: number;
+  /** At most this many a day, on top of `limit` (null or absent: no daily cap). */
+  dailyLimit?: number | null;
 }
 
 export interface MemberPlan {
@@ -108,7 +110,16 @@ export function getOrderSummary(planId: string, currency?: string | null) {
 export interface CreateOrderResponse {
   success: boolean;
   order: { id: string; amount: number; currency: string };
-  key_id: string;
+  /** Null for a free order: there's no payment window to open. */
+  key_id: string | null;
+  /** A coupon took the whole price off (one that allows it): no Razorpay,
+   *  the plan granted at once. status "paid" once it's the reader's;
+   *  "processing" if the grant is still finishing (ask the order's status). */
+  free?: boolean;
+  status?: "paid" | "processing";
+  /** Free orders: the order's id, and the plan now the reader's. */
+  orderId?: string;
+  membership?: { plan: { id: string; name: string | null; slug: string | null }; startDate: string; endDate: string | null } | null;
   breakdown?: OrderPriceBreakdown;
   coupon?: AppliedOrderCoupon | null;
 }
@@ -144,6 +155,10 @@ export interface ValidateOrderCouponResponse {
   valid: true;
   coupon: AppliedOrderCoupon;
   breakdown: OrderPriceBreakdown;
+  /** What create-order will charge, in subunits: 0 when free. */
+  finalAmount?: number;
+  /** Nothing to pay with this coupon: create-order grants the plan without a payment window. */
+  free?: boolean;
 }
 
 // The checkout's Apply: what the code would take off this package now.

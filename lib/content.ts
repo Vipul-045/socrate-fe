@@ -41,16 +41,19 @@ export const FREE_TIER_NOTE = freeTierNote(
   SITE.fallbackPlans.filter((plan) => SITE.publicPlanIds.includes(plan.id)),
 );
 
-/**
- * The homepage headline. The full sentence ("The study platform for college
- * students: learn from your PDFs, make notes, practise and revise for
- * exams.") is too long for the display size, so it's split: the headline
- * keeps "study platform" and "PDFs", the softer line under it finishes it.
- */
-export const HERO_HEADLINE = "The study platform for college students: learn from your PDFs.";
-export const HERO_TAGLINE = "Make notes, practise and revise for exams.";
+export const STATS = [
+  { value: "10K+", label: "PDFs analyzed" },
+  { value: "500K+", label: "Notes generated" },
+  { value: "3", label: "Free PDFs a month" },
+] as const;
+
+/** The home page's one H1: the brand and its descriptor. */
+export const HERO_HEADLINE = "Socrate: the study platform for college students";
+/** The one sentence under the headline. The quotable definition lives in the footer. */
 export const HERO_SUBHEAD =
-  "Upload your lecture notes or textbook PDFs. Ask questions and get answers that cite the page, practise with quizzes and flashcards, and revise from notes you can export. Free to start.";
+  "Upload your notes or textbook PDFs. Get answers that cite the page, then practise with quizzes and flashcards and revise from notes you can export.";
+/** Under the hero's buttons. The free plan's limits are on /pricing. */
+export const HERO_NOTE = "Free to start · No card required";
 
 export const STUDY_PILLARS_HEADING = "One upload, three ways to study";
 

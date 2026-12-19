@@ -285,6 +285,15 @@ export function LandingPage({ view, plans }: { view: LandingView; plans: SitePla
                     {paragraph}
                   </p>
                 ))}
+                {section.links && section.links.length > 0 ? (
+                  <ul className="flex flex-col gap-2">
+                    {section.links.map((link) => (
+                      <li key={link.href} className={prose}>
+                        <TextLink href={link.href}>{link.label}</TextLink>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </Row>
             ))}
 

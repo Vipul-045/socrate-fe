@@ -44,7 +44,18 @@ export const SITE = {
   /** What Socrate is. Used word for word wherever the brand is introduced. */
   brandLine:
     "Socrate (socrate.in) is a study platform for college students: upload your PDFs and notes, get explanations that cite the page, then practise with quizzes and flashcards and revise from exportable notes.",
-  alternateNames: ["Socrate.in", "Socrate study platform"],
+  /**
+   * The brand with its descriptor, word for word wherever a descriptor is
+   * needed (the home page title, directory listings). Search engines rewrite
+   * "socrate" to Socrates, and other products share the name, so every
+   * machine-readable surface says which Socrate this is.
+   */
+  brandWithDescriptor: "Socrate — study platform for college students (socrate.in)",
+  /** og:site_name and the suffix of every inner page title. */
+  displayName: "Socrate (socrate.in)",
+  alternateNames: ["Socrate study platform", "socrate.in"],
+  disambiguatingDescription:
+    "Socrate is a study platform for college students at socrate.in. It is not related to the philosopher Socrates or to other products named Socrate.",
   knowsAbout: [
     "studying from PDFs",
     "exam revision",
@@ -91,6 +102,14 @@ export const SITE = {
   featuredPlanId: "6a832dbb989e32b2e6169fff" as string | null,
 
   /**
+   * The coupon shown on the launch offer panel (/pricing, Pro card) and
+   * carried into checkout from "Upgrade to Pro" (?coupon=), only while the
+   * offer is shown. The backend's coupon API decides what it's worth: the
+   * checkout applies it through its usual coupon field.
+   */
+  launchOfferCoupon: "EARLYUSERS100",
+
+  /**
    * What GET /MShip/plan returned on 2026-12-02, for the public plans. Used
    * only when the API can't be reached, times out or answers with nothing
    * usable; /pricing logs any difference it sees, so update these when it
@@ -130,10 +149,11 @@ export const SITE = {
       currency: "INR",
       durationDays: 30,
       popular: true,
+      // As set by the backend's scripts/set_pro_limits.ts.
       limits: {
-        quiz_generation: { limit: 30, dailyLimit: null },
-        flashcard_generation: { limit: 30, dailyLimit: null },
-        exam_generation: { limit: 30, dailyLimit: null },
+        quiz_generation: { limit: 300, dailyLimit: 15 },
+        flashcard_generation: { limit: 300, dailyLimit: 15 },
+        exam_generation: { limit: 90, dailyLimit: 5 },
       },
     },
   ] satisfies SitePlan[] as SitePlan[],

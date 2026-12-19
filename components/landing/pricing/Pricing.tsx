@@ -19,6 +19,7 @@ import { PAGE_TRAILS } from "@/lib/seo";
 import { SITE } from "@/site.config";
 import { cn } from "@/lib/utils";
 import { PlanAction, PlanBadge } from "./pricing-client";
+import { LaunchSpots } from "./LaunchSpots";
 
 function FeatureList({ heading, items, strong }: { heading: string; items: string[]; strong?: boolean }) {
   return (
@@ -53,8 +54,10 @@ function Column({ plan }: { plan: SitePlan }) {
 
   return (
     <div
+      // The landing page's launch-offer pill links here (/pricing#pro), clear of the sticky header.
+      id={plan.popular ? "pro" : undefined}
       className={cn(
-        "flex flex-col border-b border-line-strong px-0 py-[clamp(1.875rem,3.5vw,2.625rem)] md:grid md:grid-cols-2 md:gap-x-10 lg:flex lg:border-b-0 lg:px-[clamp(1.5rem,2.6vw,2.25rem)]",
+        "scroll-mt-24 flex flex-col border-b border-line-strong px-0 py-[clamp(1.875rem,3.5vw,2.625rem)] md:grid md:grid-cols-2 md:gap-x-10 lg:flex lg:border-b-0 lg:px-[clamp(1.5rem,2.6vw,2.25rem)]",
         // The last plan hands its bottom rule to the notes underneath, so
         // stacked layouts don't end on a double line.
         plan.popular ? "border-x bg-card px-6 sm:px-8" : "last:border-b-0",
@@ -71,9 +74,18 @@ function Column({ plan }: { plan: SitePlan }) {
             {isFree ? "No card required" : `for ${period}`}
           </span>
         </div>
+
+        {/* The featured plan is Pro (SITE.featuredPlanId). */}
+        {/* 24px above, 20px to the button below it (whose column adds 26px
+            when stacked or side by side; beside it on tablets). */}
+        {plan.popular ? <LaunchSpots className="mt-6 -mb-1.5 md:mb-0 lg:-mb-1.5" coupon={SITE.launchOfferCoupon} /> : null}
       </div>
       <div className="mt-[26px] min-w-0 md:mt-0 lg:mt-[26px]">
-        <PlanAction plan={{ id: plan.id, name: plan.name, price: plan.price }} highlighted={plan.popular} />
+        <PlanAction
+          plan={{ id: plan.id, name: plan.name, price: plan.price }}
+          highlighted={plan.popular}
+          offerCoupon={plan.popular ? SITE.launchOfferCoupon : undefined}
+        />
         <FeatureList
           heading={isFree ? `Every ${period}` : `Over ${period}`}
           items={limitItems(plan)}

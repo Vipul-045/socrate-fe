@@ -4,6 +4,9 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SiteShell } from "@/components/site/site-shell";
 import { Container, MonoLabel, Section } from "@/components/site/primitives";
+import { TITLE_TEMPLATE } from "@/lib/seo";
+
+export const metadata = { title: { absolute: TITLE_TEMPLATE.replace("%s", "Page not found") } };
 
 export default function NotFound() {
   return (
