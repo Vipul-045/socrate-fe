@@ -70,10 +70,10 @@ function examLinks() {
 }
 
 function toView(page: Content): LandingView {
-  const crumb =
-    page.kind === "comparison"
-      ? { eyebrow: "Comparison", crumb: { name: "Comparisons", path: "/features" } }
-      : { eyebrow: "Study tools", crumb: { name: "Study tools", path: "/features" } };
+const crumb =
+  page.kind === "comparison"
+    ? { name: "Comparisons", path: "/features" }
+    : { name: "Study tools", path: "/features" };
   // Content-model comparisons that list this page as related link back, once published.
   const backlinks = publishedSeoPages("comparison")
     .filter((other) => other.related.includes(page.slug))
