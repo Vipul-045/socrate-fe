@@ -9,3 +9,4 @@ next-env.d.ts
 # OS and build artefacts
 .DS_Store
 *.tsbuildinfo
+chrome-prof2/
