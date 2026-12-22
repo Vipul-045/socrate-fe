@@ -37,11 +37,11 @@ export default async function HomePage() {
       <JsonLd data={homeJsonLd(plans)} />
       <Hero />
       <DemoVideo
-        src="/videos/brag.mp4"
-        captions="/videos/brag.en.vtt"
+        src="/videos/socrate-demo.mp4"
+        captions="/videos/socrate-demo.vtt"
         poster={demoPoster}
-        posterAlt="Opening frame of the Socrate product demo: pages of lecture notes on cellular respiration"
-        duration={57.6}
+        posterAlt="Opening title of the Socrate product demo: a dim exam hall under a single lamp, with the words “There’s always one question.”"
+        duration={50}
       />
       <Showcase />
       <HowItWorks />
