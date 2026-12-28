@@ -2,13 +2,13 @@ import type { SeoPage } from "@/lib/seo-pages";
 
 /**
  * /exams/mumbai-university-semester-exams — University of Mumbai semester
- * exams. Draft: how MU's semester exams are assessed (internal vs
- * semester-end) couldn't be confirmed on mu.ac.in, see the TODOs.
+ * exams. The internal / semester-end split and the paper pattern come from
+ * two University of Mumbai B.E. syllabi, read in full on 2026-12-28.
  */
 const page: SeoPage = {
   slug: "mumbai-university-semester-exams",
   kind: "exam",
-  status: "draft",
+  status: "published",
   label: "Mumbai University semester exams",
   title: "Mumbai University Exam Revision",
   description:
@@ -22,7 +22,7 @@ const page: SeoPage = {
       body: [
         "The University of Mumbai, known earlier as the University of Bombay, was established in 1857 and is one of the first three universities in India. Its affiliated colleges teach to syllabi the university publishes for each programme, and exams are held semester by semester.",
         "For students admitted under the National Education Policy, the university publishes NEP-2020 syllabi for its undergraduate and postgraduate programmes, organised by faculty and by credit structure. Older batches may still follow earlier CBCS syllabi, so check which one applies to your year before you plan.",
-        "TODO(founder): confirm on mu.ac.in (or a current MU circular) how semester assessment is divided between internal assessment and the semester-end examination for the programmes this page targets, and whether those syllabi are written in modules or units; describe it here in general terms with the link. This couldn't be found on the pages checked on 2026-12-15.",
+        "For engineering programmes under NEP 2020, the University of Mumbai's syllabi split a theory course into 40% internal assessment and 60% semester-end examination. In a 100-mark course, the internal part is two compulsory tests of 20 marks each. The third-year Mechanical Engineering syllabus for 2026-27 sets the 60-mark paper as six questions of 15 marks. Question 1 is compulsory and covers the whole syllabus, and you answer four questions in total. Internal and external marks must be passed separately. Other programmes and older batches differ, so check the syllabus for your own year.",
       ],
     },
     {
@@ -77,8 +77,10 @@ const page: SeoPage = {
     { label: "University of Mumbai: NEP-2020 syllabi", url: "https://mu.ac.in/old/syllabus-of-nep-2020.html", checkedOn: "2026-12-15" },
     { label: "University of Mumbai: NEP-2020 UG syllabi and credit structure", url: "https://mu.ac.in/old/syllabus-of-nep-2020/syllabus-of-nep-2020-ug-programme.html", checkedOn: "2026-12-15" },
     { label: "University of Mumbai: Publication Section, old question papers", url: "https://mu.ac.in/old/publication-section-2.html", checkedOn: "2026-12-15" },
+    { label: "University of Mumbai: B.E. Mechatronics Engineering syllabus, 2024-25 (NEP 2020)", url: "https://mu.ac.in/admin/upload/circular/555916.19%20(R)%20B.E.%20(Mechatronics%20Engineering)%20(Theory%20&%20Practical)%20(Sem.%20II)%20(Technology)%20UG%20(Vertical%201%20&%204)%20Engineering%202024-25%20(NEP%202020).pdf", checkedOn: "2026-12-28" },
+    { label: "University of Mumbai: third-year B.E. Mechanical Engineering syllabus, 2026-27 (copy on a college site, famt.ac.in)", url: "https://famt.ac.in/wp-content/uploads/2026/08/240_Mech_compressed.pdf", checkedOn: "2026-12-28" },
   ],
-  lastReviewed: "2026-12-15",
+  lastReviewed: "2026-12-28",
   related: ["vtu-semester-exams", "aktu-semester-exams"],
   tool: { label: "Make study notes from a PDF", href: "/notes-from-pdf" },
 };
