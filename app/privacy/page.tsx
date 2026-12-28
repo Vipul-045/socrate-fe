@@ -19,7 +19,7 @@ const sections: LegalSection[] = [
       },
       {
         label: "Uploaded documents:",
-        text: "PDFs you upload are stored securely and used solely to power your AI study sessions. You can delete them at any time from your dashboard.",
+        text: "Files you upload are stored securely and used solely to power your AI study sessions. You can delete them at any time from your dashboard.",
       },
       {
         label: "Usage data:",
