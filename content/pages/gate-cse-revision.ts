@@ -59,7 +59,7 @@ const page: SeoPage = {
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works from the PDFs you upload; it doesn't come with GATE syllabi, past papers, question banks or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. Uploads are PDF today, with DOCX, PPTX and EPUB support in progress, so export slides or typed notes to PDF first.",
+        "Socrate works from the files you upload; it doesn't come with GATE syllabi, past papers, question banks or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. You can upload {uploads}; {uploads in progress}. {page citations}. Export slides to PDF first.",
       ],
     },
   ],

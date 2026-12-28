@@ -59,12 +59,12 @@ const page: SeoPage = {
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works only from the PDFs you upload: it doesn't come with GATE syllabi, past papers, question banks or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. Uploads are PDF today; DOCX, PPTX and EPUB support is in progress.",
+        "Socrate works only from the files you upload: it doesn't come with GATE syllabi, past papers, question banks or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. You can upload {uploads}; {uploads in progress}. {page citations}.",
       ],
     },
   ],
   faqs: [
-    { q: "Does Socrate have GATE EC past papers?", a: "No. Socrate works from the PDFs you upload. Mock tests for each paper are on the GATE website, and you can upload past papers you have as PDFs." },
+    { q: "Does Socrate have GATE EC past papers?", a: "No. Socrate works from the files you upload. Mock tests for each paper are on the GATE website, and you can upload past papers you have as PDFs." },
     { q: "Can Socrate explain a derivation from my textbook?", a: "Yes. Upload the chapter and ask about the step you're stuck on. The explanation comes from your textbook and cites the page and section it used, so you can check it." },
     { q: "Can I make flashcards of formulas?", a: "Yes. Socrate makes flashcard decks from your PDF — key terms, definitions and concepts, one idea per card. Upload your formula sheet or summary notes for a focused deck." },
     { q: "Is Engineering Mathematics part of the EC paper?", a: "On the GATE 2027 website it is counted within the EC paper's subject marks. Check the current year's GATE website, since papers are revised." },

@@ -1,6 +1,7 @@
 import { ArrowLinks, Container, MonoLabel, Section, TextLink } from "@/components/site/primitives";
 import { Reveal } from "@/components/motion/reveal";
 import { homeLinks } from "@/lib/home-links";
+import { UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
 import { SITE } from "@/site.config";
 
 /**
@@ -23,11 +24,10 @@ export function WhatIsSocrate() {
             <p className="text-lede text-ink">{SITE.brandLine}</p>
             <p>
               AI-powered answers are one part of it: every explanation comes
-              from your own document and points to the page it used, so you
-              can check it. Today Socrate works with{" "}
-              {SITE.supportedUploads.now.join(", ")} files;{" "}
-              {SITE.supportedUploads.inProgress.join(", ")} support is in
-              progress. <TextLink href="/features">See every feature</TextLink>{" "}
+              from your own document and, for a PDF, points to the page it
+              used, so you can check it. Today Socrate works with {UPLOADS};{" "}
+              {UPLOADS_IN_PROGRESS}.{" "}
+              <TextLink href="/features">See every feature</TextLink>{" "}
               or <TextLink href="/pricing">compare plans</TextLink>.
             </p>
             <ArrowLinks links={homeLinks("whatIsSocrate")} className="-mt-1" />

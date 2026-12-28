@@ -11,7 +11,7 @@ const page: SeoPage = {
     "Revise for VTU semester exams module by module from your own notes: use your scheme's syllabus and model papers, cited answers, quizzes and a 7-day plan.",
   h1: "Revise for VTU semester exams, module by module",
   intro:
-    "Socrate (socrate.in) helps you revise for VTU semester exams from your own notes: upload each module as a PDF, get explanations that cite the page, then practise with quizzes and flashcards. It fits the way VTU syllabi are written — course by course, module by module.",
+    "Socrate (socrate.in) helps you revise for VTU semester exams from your own notes: upload each module as a {upload type} file, get explanations that cite the page in your PDFs, then practise with quizzes and flashcards. It fits the way VTU syllabi are written — course by course, module by module.",
   sections: [
     {
       heading: "How VTU semester exams are set",
@@ -59,12 +59,12 @@ const page: SeoPage = {
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works from the PDFs you upload; it doesn't come with VTU syllabi, notes, previous papers or answer keys, and it isn't affiliated with VTU. Uploads are PDF today, with DOCX, PPTX and EPUB support in progress. TODO(founder): confirm whether scanned handwritten notes in a PDF work well in Socrate before recommending them.",
+        "Socrate works from the files you upload; it doesn't come with VTU syllabi, notes, previous papers or answer keys, and it isn't affiliated with VTU. You can upload {uploads}; {uploads in progress}. {page citations}. TODO(founder): confirm whether scanned handwritten notes in a PDF work well in Socrate before recommending them.",
       ],
     },
   ],
   faqs: [
-    { q: "Does Socrate have VTU notes or previous question papers?", a: "No. Socrate works from the PDFs you upload. VTU publishes model question papers on its website; upload them with your module notes and practise from both." },
+    { q: "Does Socrate have VTU notes or previous question papers?", a: "No. Socrate works from the files you upload. VTU publishes model question papers on its website; upload them with your module notes and practise from both." },
     { q: "Can I revise one module at a time?", a: "Yes. Upload each module as its own PDF and make quizzes, flashcards and notes from it separately, so you can see which modules are solid." },
     { q: "Which VTU scheme does this apply to?", a: "The method works for any scheme. Check which scheme your batch follows and download that scheme's syllabus from VTU's website, since rules and syllabi differ between schemes." },
     { q: "Can I practise writing long answers?", a: "Yes. Choose free-response questions, which ask you to write the answer in your own words, and check it against the cited section of your notes." },

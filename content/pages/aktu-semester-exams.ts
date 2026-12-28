@@ -11,7 +11,7 @@ const page: SeoPage = {
     "Revise for AKTU semester exams from your own notes: start from your session's syllabus and evaluation scheme, then practise unit by unit with a 7-day plan.",
   h1: "Revise for AKTU semester exams from your own notes",
   intro:
-    "Socrate (socrate.in) helps you revise for AKTU semester exams from the notes and PDFs you were taught from. Start from the syllabus for your session and branch, upload each part of a subject as a PDF, get explanations that cite the page, then practise with quizzes, flashcards and timed practice exams.",
+    "Socrate (socrate.in) helps you revise for AKTU semester exams from the notes and PDFs you were taught from. Start from the syllabus for your session and branch, upload each part of a subject as a {upload type} file, get explanations that cite the page in your PDFs, then practise with quizzes, flashcards and timed practice exams.",
   sections: [
     {
       heading: "How AKTU semester exams are set",
@@ -59,12 +59,12 @@ const page: SeoPage = {
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works only from the PDFs you upload: it doesn't come with AKTU syllabi, notes, previous papers or answer keys, and it isn't affiliated with AKTU. Uploads are PDF today; DOCX, PPTX and EPUB support is in progress.",
+        "Socrate works only from the files you upload: it doesn't come with AKTU syllabi, notes, previous papers or answer keys, and it isn't affiliated with AKTU. You can upload {uploads}; {uploads in progress}. {page citations}.",
       ],
     },
   ],
   faqs: [
-    { q: "Does Socrate have AKTU notes or previous papers?", a: "No. Socrate works from the PDFs you upload. If you have previous papers as PDFs, upload them with your notes and practise from both." },
+    { q: "Does Socrate have AKTU notes or previous papers?", a: "No. Socrate works from the files you upload. If you have previous papers as PDFs, upload them with your notes and practise from both." },
     { q: "Where do I find my AKTU syllabus?", a: "AKTU publishes syllabi by academic session on its syllabus page, with B.Tech course structures and evaluation schemes listed by year and branch. Download the one for your session and branch." },
     { q: "Can I revise one unit at a time?", a: "Yes. Upload each unit as its own PDF and make quizzes, flashcards and notes from it separately, so you can see which units need more work." },
     { q: "Can I practise writing full answers?", a: "Yes. Choose free-response questions, which ask you to write the answer in your own words, then check it against the cited page of your notes." },

@@ -6,6 +6,7 @@
 
 import { SITE } from "@/site.config";
 import { hasTodo } from "@/lib/todo";
+import { PAGE_CITATIONS, UPLOAD_TAGS, UPLOAD_TYPE, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
 import {
   allowanceSentence,
   freePlan,
@@ -45,7 +46,6 @@ export const FREE_TIER_NOTE = freeTierNote(
 export const STATS = [
   { value: "10K+", label: "PDFs analyzed" },
   { value: "500K+", label: "Notes generated" },
-  { value: "3", label: "Free PDFs a month" },
 ] as const;
 
 /** The home page's one H1: the brand and its descriptor. */
@@ -97,7 +97,7 @@ export const JOURNEY = [
     lead: "Bring your study material",
     description:
       "Drop in textbooks, lecture slides, papers, or your own notes. Socrate reads every page.",
-    tags: ["PDFs"],
+    tags: UPLOAD_TAGS,
   },
   {
     title: "Understand",
@@ -123,7 +123,7 @@ export const JOURNEY = [
 ] as const;
 
 export const TOOLS = [
-  "PDFs",
+  ...UPLOAD_TAGS,
   "AI Chat",
   "Notes",
   "Search",
@@ -171,8 +171,9 @@ export const FEATURES: readonly Feature[] = [
     summary:
       "Bring textbooks, lecture slides, papers or your own notes. Socrate reads every page.",
     body: [
-      "Everything in Socrate starts with your own material. Drag in a PDF — a textbook chapter, exported lecture slides, a research paper, a past paper or notes you've typed up — and Socrate reads every page and keeps track of where each passage sits.",
-      "That page-by-page map is what makes the rest of the platform trustworthy: every explanation, quiz question and note can point back to the exact place it came from. PDF is supported today; DOCX, PPTX and EPUB support is in progress.",
+      "Everything in Socrate starts with your own material. Drag in a file — a textbook chapter, exported lecture slides, a research paper, a past paper or notes you've typed up — and Socrate reads every page and keeps track of where each passage sits.",
+      "That map is what makes the rest of the platform trustworthy: every explanation, quiz question and note comes from your own file, and in a PDF it can point back to the exact place it came from.",
+      `You can upload ${UPLOADS}. ${UPLOADS_IN_PROGRESS}. ${PAGE_CITATIONS}.`,
     ],
     howTo:
       "Upload one file per topic, chapter or lecture so each study session stays focused, and generate quizzes, flashcards and practice exams from each one. The free plan needs no card; see the pricing page for what each plan includes.",
@@ -182,7 +183,7 @@ export const FEATURES: readonly Feature[] = [
       "Lecture slides exported to PDF",
       "Textbook chapters and course readers",
       "Research papers and reports",
-      "Your own notes, saved as a PDF",
+      `Your own notes, as a ${UPLOAD_TYPE} file`,
     ],
   },
   {
@@ -191,13 +192,13 @@ export const FEATURES: readonly Feature[] = [
     summary:
       "Ask in plain language and get answers that point to the exact page they came from.",
     body: [
-      "Ask about your document the way you'd ask a tutor: why does this step follow from the last one, what does this paragraph mean in simpler words, how are these two terms different? Socrate answers from the material you uploaded, explains difficult passages step by step, and cites the page and section it drew from.",
+      "Ask about your document the way you'd ask a tutor: why does this step follow from the last one, what does this paragraph mean in simpler words, how are these two terms different? Socrate answers from the material you uploaded, explains difficult passages step by step and, in a PDF, cites the page and section it drew from.",
       "If your document doesn't contain the answer, Socrate says so rather than guessing. That's the difference between studying with AI and studying with a chatbot that sounds confident.",
     ],
     howTo:
       "Read a section, then ask about whatever didn't land. Open the cited page to check the answer against the original, and keep asking follow-up questions until you could explain the idea in your own words.",
     problem:
-      "General-purpose AI can be fluent and wrong, and a wrong definition you memorise costs marks in the exam. Page citations make every answer checkable in seconds.",
+      "General-purpose AI can be fluent and wrong, and a wrong definition you memorise costs marks in the exam. Page citations make an answer from a PDF checkable in seconds.",
     useCases: [
       "Untangling a dense textbook paragraph",
       "Filling the gaps when lecture slides skip steps",
@@ -308,12 +309,12 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
   return [
     {
       q: "What file types are supported?",
-      a: `Currently we support ${SITE.supportedUploads.now.join(", ")} files of any size. Support for ${SITE.supportedUploads.inProgress.join(", ")} is in progress.`,
+      a: `Currently we support ${UPLOADS}. ${UPLOADS_IN_PROGRESS}. ${PAGE_CITATIONS}.`,
       featured: true,
     },
     {
       q: "How accurate is the AI?",
-      a: "Socrate answers only from the document you uploaded and cites the section it drew from, so you can check any claim against the source rather than taking it on trust.",
+      a: "Socrate answers only from the document you uploaded and, in a PDF, cites the section it drew from, so you can check any claim against the source rather than taking it on trust.",
       featured: true,
     },
     {
@@ -334,10 +335,14 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
           },
         ]
       : []),
-    {
-      q: "How many PDFs can I upload on the Free plan?",
-      a: "TODO(founder): real upload limit",
-    },
+    ...(free
+      ? [
+          {
+            q: `How many ${UPLOAD_TAGS.join(" or ")} can I upload on the Free plan?`,
+            a: `There's no fixed limit on the number of files, and each one can be up to ${SITE.uploads.maxFileMB} MB. The Free plan includes ${allowanceSentence(free)}.`,
+          },
+        ]
+      : []),
     {
       q: "How does paying for a plan work?",
       a: `You pay once for one period of a plan${paid ? `: ${paid}` : ""}. Prices include taxes. Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Nothing is charged again unless you choose to renew.`,

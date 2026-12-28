@@ -1,8 +1,9 @@
 /**
  * The study-tool and comparison pages (/pdf-to-quiz, /socrate-vs-knowt, …),
  * rendered by components/site/landing-page.tsx. Content only — the template
- * adds the plan facts (free allowance, prices) from lib/plans.ts, so those
- * are never typed here.
+ * adds the plan facts (free allowance, prices) from lib/plans.ts, and fills
+ * the upload tokens ({uploads}, {upload types}, …) from lib/uploads.ts, so
+ * neither is ever typed here.
  *
  * Every product claim matches /features and the product demo. Competitor
  * claims are taken from the competitor's own pages, linked in `sources`
@@ -129,14 +130,14 @@ export const LANDING_PAGES: LandingPage[] = [
       "Practice exams are built from the sections you select, so check the selection covers your syllabus before you start the timer.",
     ],
     faqs: [
-      { q: "What kinds of PDF can I make a quiz from?", a: "Textbook chapters, lecture slides exported to PDF, papers and your own notes saved as a PDF. One chapter or lecture per upload keeps the questions focused." },
+      { q: "What kinds of PDF can I make a quiz from?", a: "Textbook chapters, lecture slides exported to PDF, papers and your own notes. Socrate reads {uploads}, and one chapter or lecture per upload keeps the questions focused." },
       { q: "What kinds of questions does it write?", a: "Multiple choice, multiple select, true or false, fill in the blank and free response, at easy, medium or hard difficulty." },
       { q: "How do I know the answers are right?", a: "Every question is drawn from your document, and the review explains each answer with reference to the section it came from, so you can check it against the original." },
       { q: "Can I take a timed practice exam?", a: "Yes. Choose the sections of your PDF an exam will cover, and Socrate builds a timed practice exam from them, scores it and shows you every answer." },
     ],
     related: ["pdf-to-flashcards", "notes-from-pdf", "chat-with-pdf"],
     index: true,
-    lastReviewed: "2026-12-02",
+    lastReviewed: "2026-12-28",
   },
   {
     slug: "pdf-to-flashcards",
@@ -153,7 +154,7 @@ export const LANDING_PAGES: LandingPage[] = [
       "Because the cards come from the PDF you uploaded, the terms and definitions match what your lecturer and textbook use — not a generic deck written for a different syllabus.",
     ],
     steps: [
-      { title: "Upload your PDF", body: "Lecture slides, a textbook chapter or your own notes saved as a PDF. Socrate reads every page." },
+      { title: "Upload your PDF", body: "A textbook chapter, lecture slides exported to PDF, or your own notes as a {upload type} file. Socrate reads every page." },
       { title: "Create a flashcard deck", body: "Choose Create flashcards on the document. Socrate picks out the key terms, definitions and concepts and puts one idea on each card." },
       { title: "Review the deck", body: "Go through the cards one at a time. Say the answer out loud before you flip the card — that small act of recall is what makes it stick." },
       { title: "Come back to the hard ones", body: "Make a new deck when you move on to the next chapter, and return to the cards you missed in short, frequent sessions rather than one long one." },
@@ -192,7 +193,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-quiz", "notes-from-pdf", "chat-with-pdf"],
     index: true,
-    lastReviewed: "2026-12-02",
+    lastReviewed: "2026-12-28",
   },
   {
     slug: "notes-from-pdf",
@@ -248,7 +249,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-flashcards", "pdf-to-quiz", "chat-with-pdf"],
     index: true,
-    lastReviewed: "2026-12-02",
+    lastReviewed: "2026-12-28",
   },
   {
     slug: "chat-with-pdf",
@@ -298,13 +299,13 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     faqs: [
       { q: "Does Socrate use the internet to answer?", a: "No. It answers from the document you uploaded and cites the page and section it used. If your PDF doesn't contain the answer, it says so." },
-      { q: "How accurate are the answers?", a: "Socrate answers only from your document and cites the section it drew from, so you can check any claim against the source rather than taking it on trust." },
+      { q: "How accurate are the answers?", a: "Socrate answers only from your document and, in a PDF, cites the section it drew from, so you can check any claim against the source rather than taking it on trust." },
       { q: "Can I search inside a long PDF?", a: "Yes. Search works by meaning, so you can find the section on a topic even if the exact words never appear on the page." },
       { q: "Is my PDF private?", a: "Your documents are encrypted in transit and at rest, and are never used to train models. You can delete any file from your dashboard at any time." },
     ],
     related: ["pdf-to-quiz", "notes-from-pdf", "notebooklm-alternative"],
     index: true,
-    lastReviewed: "2026-12-02",
+    lastReviewed: "2026-12-28",
   },
   {
     slug: "socrate-vs-knowt",
@@ -315,19 +316,19 @@ export const LANDING_PAGES: LandingPage[] = [
       "Socrate vs Knowt, compared from each one's own site: file uploads, page-cited answers, flashcards, practice tests, exam hubs, apps and pricing.",
     h1: "Socrate vs Knowt: which is better for studying from PDFs?",
     answer:
-      "Knowt is a flashcard-first study site with AP, SAT and ACT prep hubs; Socrate is a study platform built around your own PDFs, with page-cited answers, then quizzes, flashcards and notes from the same file.",
+      "Knowt is a flashcard-first study site with AP, SAT and ACT prep hubs; Socrate is a study platform built around your own {upload types} files, with page-cited answers from PDFs, then quizzes, flashcards and notes.",
     intro: [
       "Both make study material from your uploads, and both have a free plan. They start from different places. Knowt describes itself as a Quizlet alternative with AI study tools, and much of its site is built around flashcard sets, study modes and hubs for US exams. Socrate starts from the document you're examined on and keeps every answer tied to it.",
       "This page compares the two using only what each one says on its own site, with links to Knowt's pages and the date we last checked them. If something has changed, tell us and we'll update it.",
     ],
     steps: [
-      { title: "Upload your PDF to Socrate", body: "A chapter, slides or your notes. Socrate reads every page and keeps track of where each passage sits." },
-      { title: "Ask about what you don't follow", body: "Answers come from your document and cite the page and section, so you can check them." },
+      { title: "Upload your file to Socrate", body: "A chapter, slides exported to PDF, or your notes. Socrate reads every page and keeps track of where each passage sits." },
+      { title: "Ask about what you don't follow", body: "Answers come from your document and, in a PDF, cite the page and section, so you can check them." },
       { title: "Practise", body: "Make a quiz, a flashcard deck or a timed practice exam from the sections your exam covers." },
       { title: "Revise", body: "Make structured notes, edit them, and download them as a formatted PDF." },
     ],
     canDo: [
-      { title: "Study your own syllabus", body: "Everything Socrate makes comes from the PDF you upload, so it fits your course rather than a standard exam." },
+      { title: "Study your own syllabus", body: "Everything Socrate makes comes from the file you upload, so it fits your course rather than a standard exam." },
       { title: "Check every answer", body: "Explanations cite the page and section of your PDF they came from." },
       { title: "Pay in rupees", body: "Plans are priced in INR, paid through Razorpay with UPI or cards, and don't renew automatically." },
     ],
@@ -337,13 +338,13 @@ export const LANDING_PAGES: LandingPage[] = [
       rows: [
         {
           label: "How it describes itself",
-          socrate: "A study platform for college students, built around your own PDFs",
+          socrate: "A study platform for college students, built around your own {upload types} files",
           them: "\"The #1 Quizlet Alternative with AI Study Tools\"",
           source: { label: "knowt.com", url: "https://knowt.com/" },
         },
         {
           label: "What you can upload",
-          socrate: "PDF (DOCX, PPTX and EPUB in progress)",
+          socrate: "{uploads}; {uploads in progress}",
           them: "\"PDFs, images, videos, ppts, and audio\", up to 30 files",
           source: { label: "knowt.com", url: "https://knowt.com/" },
         },
@@ -355,13 +356,13 @@ export const LANDING_PAGES: LandingPage[] = [
         },
         {
           label: "Chat about your file",
-          socrate: "Yes, with the page and section cited",
+          socrate: "Yes, with the page and section cited for PDFs",
           them: "Yes (\"Chat Tutor\"); page citations aren't mentioned",
           source: { label: "Knowt AI PDF summarizer", url: "https://knowt.com/ai-pdf-summarizer" },
         },
         {
           label: "Flashcard study modes",
-          socrate: "Flashcard decks from your PDF",
+          socrate: "Flashcard decks from your file",
           them: "Learn mode, spaced repetition, practice tests, matching game",
           source: { label: "Knowt flashcards", url: "https://knowt.com/flashcards" },
         },
@@ -396,7 +397,7 @@ export const LANDING_PAGES: LandingPage[] = [
           "You're preparing for AP, SAT or ACT and want ready-made prep material, not just tools for your own notes.",
           "You already have flashcard sets on Quizlet and want to bring them across.",
           "You want several flashcard study modes, such as spaced repetition and a matching game.",
-          "You need to upload videos, audio or images, or want a native phone app.",
+          "You study from PowerPoint files without exporting them first, or want a native phone app.",
         ],
       },
       weFit: {
@@ -413,14 +414,14 @@ export const LANDING_PAGES: LandingPage[] = [
       "Knowt's details come from Knowt's own pages, linked in the table, as of the date above. Prices on Knowt's plans page are shown in dollars.",
     ],
     faqs: [
-      { q: "Is Socrate a Knowt alternative?", a: "For studying from your own PDFs, yes: Socrate answers from your document with page citations and makes quizzes, practice exams, flashcards and notes from it. It doesn't have Knowt's AP, SAT or ACT prep hubs." },
-      { q: "Does Socrate import Quizlet or Knowt flashcards?", a: "No. Socrate makes flashcards from the PDFs you upload." },
-      { q: "Which is better for college exams in India?", a: "If your exams are set on your own course material, Socrate is built for that: it works from your PDFs, cites the page, and is priced in INR with UPI through Razorpay." },
-      { q: "Do Socrate's answers cite sources?", a: "Yes. Every answer cites the page and section of your PDF it came from, and Socrate says so when your document doesn't cover something." },
+      { q: "Is Socrate a Knowt alternative?", a: "For studying from your own {upload types} files, yes: Socrate answers from your document, with page citations for PDFs, and makes quizzes, practice exams, flashcards and notes from it. It doesn't have Knowt's AP, SAT or ACT prep hubs." },
+      { q: "Does Socrate import Quizlet or Knowt flashcards?", a: "No. Socrate makes flashcards from the {upload types} files you upload." },
+      { q: "Which is better for college exams in India?", a: "If your exams are set on your own course material, Socrate is built for that: it works from your {upload types} files, cites the page for PDFs, and is priced in INR with UPI through Razorpay." },
+      { q: "Do Socrate's answers cite sources?", a: "Yes. Answers from a PDF cite the page and section they came from; Word files have no fixed pages to cite. Socrate also says so when your document doesn't cover something." },
     ],
     related: ["notebooklm-alternative", "pdf-to-flashcards", "pdf-to-quiz"],
     index: true,
-    lastReviewed: "2026-12-02",
+    lastReviewed: "2026-12-28",
   },
   {
     slug: "notebooklm-alternative",
@@ -431,14 +432,14 @@ export const LANDING_PAGES: LandingPage[] = [
       "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: page citations, quizzes, timed practice exams and file types.",
     h1: "NotebookLM (now Gemini Notebook) alternative for college students",
     answer:
-      "Socrate does what students use NotebookLM for — cited answers from their own PDFs — inside a study platform built for exams, with timed practice exams, downloadable notes and pricing in rupees.",
+      "Socrate does what students use NotebookLM for — cited answers from their own files — inside a study platform built for exams, with timed practice exams, downloadable notes and pricing in rupees.",
     intro: [
       "NotebookLM is Google's research assistant for your own sources; Google's help pages now call it Gemini Notebook. It's a strong, free tool, and it supports far more source types than Socrate does today. Students often use it for one job: asking questions about their notes and getting answers they can check.",
       "Socrate does that job and is organised around what comes next in a student's week — practising and revising for an exam. This page compares the two using only what Google's own help pages say, with links and the date we checked.",
     ],
     steps: [
-      { title: "Upload your PDF", body: "Lecture slides, a chapter or your notes. Socrate reads every page." },
-      { title: "Ask, and check the page", body: "Answers come from your document and cite the page and section they used." },
+      { title: "Upload your file", body: "A chapter, lecture slides exported to PDF, or your notes. Socrate reads every page." },
+      { title: "Ask, and check the page", body: "Answers come from your document and, in a PDF, cite the page and section they used." },
       { title: "Practise for the exam", body: "Quizzes in five question types and three difficulties, flashcards, and timed practice exams from the sections you choose." },
       { title: "Revise from notes", body: "Structured notes you can edit and download as a formatted PDF." },
     ],
@@ -460,19 +461,19 @@ export const LANDING_PAGES: LandingPage[] = [
         },
         {
           label: "Sources you can add",
-          socrate: "PDF (DOCX, PPTX and EPUB in progress)",
+          socrate: "{uploads}; {uploads in progress}",
           them: "PDF, Google Docs, Slides and Sheets, docx, pptx, txt, Markdown, CSV, ePub, images, audio, web pages, public YouTube videos, pasted text",
           source: { label: "Google help: sources", url: "https://support.google.com/gemininotebook/answer/16215270" },
         },
         {
           label: "Answers cite your sources",
-          socrate: "Yes, the page and section",
+          socrate: "Yes, the page and section, for PDFs",
           them: "Yes, \"clear in-line citations\"",
           source: { label: "Google help: overview", url: "https://support.google.com/gemininotebook/answer/16164461" },
         },
         {
           label: "Flashcards and quizzes",
-          socrate: "Yes, from your PDF",
+          socrate: "Yes, from your file",
           them: "Yes, with easy, medium and hard difficulty",
           source: { label: "Google help: flashcards and quizzes", url: "https://support.google.com/gemininotebook/answer/16958963" },
         },
@@ -510,7 +511,7 @@ export const LANDING_PAGES: LandingPage[] = [
       theyFit: {
         heading: "When NotebookLM is the better choice",
         points: [
-          "Your sources aren't PDFs: Google Docs, web pages, YouTube lectures or audio recordings.",
+          "Your sources are Google Docs, Slides or Sheets, web pages, or PowerPoint files you don't want to export.",
           "You want Audio or Video Overviews, or mind maps, of your material.",
           "You're doing open-ended research across many sources rather than preparing for a specific exam.",
           "You already pay for a Google AI plan and want everything in one Google account.",
@@ -519,7 +520,7 @@ export const LANDING_PAGES: LandingPage[] = [
       weFit: {
         heading: "When Socrate is the better choice",
         points: [
-          "Your course material is in PDFs and you're studying for an exam on it.",
+          "Your course material is in {upload types} files and you're studying for an exam on it.",
           "You want timed practice exams built from the sections the exam covers.",
           "You want revision notes you can edit and download as a PDF.",
           "You'd rather pay in rupees with UPI, for a fixed period that doesn't renew automatically.",
@@ -533,7 +534,7 @@ export const LANDING_PAGES: LandingPage[] = [
       {
         heading: "Built for Indian college exams",
         paragraphs: [
-          "Most college exams in India are set on the syllabus your university publishes and the material your college teaches from: module notes, prescribed chapters and previous papers. Socrate works from exactly that. Upload each module or subject as a PDF, check every explanation against the page it cites, then practise with quizzes, flashcards and timed practice exams built from the same file.",
+          "Most college exams in India are set on the syllabus your university publishes and the material your college teaches from: module notes, prescribed chapters and previous papers. Socrate works from exactly that. Upload each module or subject as its own file, check explanations against the pages they cite, then practise with quizzes, flashcards and timed practice exams built from the same file.",
           "Plans are priced in rupees and paid through Razorpay with UPI or cards. Our exam guides walk through a week of revision for specific exams.",
         ],
         examLinks: true,
@@ -541,9 +542,9 @@ export const LANDING_PAGES: LandingPage[] = [
       },
     ],
     faqs: [
-      { q: "Is Socrate better than NotebookLM?", a: "For studying for exams from PDFs, Socrate is built for that job, with timed practice exams and downloadable notes. NotebookLM supports many more source types and adds audio and video overviews." },
-      { q: "Does Socrate cite sources like NotebookLM?", a: "Yes. Every answer cites the page and section of your PDF it came from, and Socrate says so when your document doesn't cover something." },
-      { q: "Can I upload Google Docs or YouTube videos to Socrate?", a: "Not today. Socrate supports PDF uploads; DOCX, PPTX and EPUB support is in progress." },
+      { q: "Is Socrate better than NotebookLM?", a: "For studying for exams from {upload types} files, Socrate is built for that job, with timed practice exams and downloadable notes. NotebookLM supports many more source types and adds audio and video overviews." },
+      { q: "Does Socrate cite sources like NotebookLM?", a: "Yes. Answers from a PDF cite the page and section they came from; Word files have no fixed pages to cite. Socrate also says so when your document doesn't cover something." },
+      { q: "Can I upload Google Docs or PowerPoint files to Socrate?", a: "Not directly. Socrate reads {uploads}, so download a Google Doc as a {upload type} file, or export slides to PDF, first. {uploads in progress}." },
       { q: "Is NotebookLM the same as Gemini Notebook?", a: "Google's help pages now use the name Gemini Notebook for the product, and notebooklm.google redirects to notebook.google." },
     ],
     related: ["chat-with-pdf", "socrate-vs-knowt", "notes-from-pdf"],

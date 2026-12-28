@@ -16,6 +16,7 @@ import {
   seoPages,
   validateSeoPages,
 } from "@/lib/seo-pages";
+import { withUploadFacts } from "@/lib/uploads";
 
 /* The study-tool and comparison pages: /pdf-to-quiz, /socrate-vs-knowt, …
    from lib/landing-pages.ts, and the comparison pages from content/pages
@@ -137,7 +138,7 @@ export default async function ToolPage({ params }: { params: Params }) {
 
   return (
     <SiteShell>
-      <LandingPage view={toView(page)} plans={plans} />
+      <LandingPage view={toView(withUploadFacts(page))} plans={plans} />
     </SiteShell>
   );
 }

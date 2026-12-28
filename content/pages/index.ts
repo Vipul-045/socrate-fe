@@ -5,6 +5,7 @@
  */
 
 import type { SeoPage } from "@/lib/seo-pages";
+import { withUploadFacts } from "@/lib/uploads";
 
 import exams from "./exams";
 import gateRevisionFromPdfs from "./gate-revision-from-pdfs";
@@ -15,7 +16,7 @@ import aktuSemesterExams from "./aktu-semester-exams";
 import mumbaiUniversitySemesterExams from "./mumbai-university-semester-exams";
 import socrateVsStudyfetch from "./socrate-vs-studyfetch";
 
-export const SEO_PAGES: SeoPage[] = [
+export const SEO_PAGES: SeoPage[] = withUploadFacts<SeoPage[]>([
   exams,
   gateRevisionFromPdfs,
   gateCseRevision,
@@ -24,4 +25,4 @@ export const SEO_PAGES: SeoPage[] = [
   aktuSemesterExams,
   mumbaiUniversitySemesterExams,
   socrateVsStudyfetch,
-];
+]);

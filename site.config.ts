@@ -172,7 +172,20 @@ export const SITE = {
     "Prices shown in INR.",
   ],
 
-  supportedUploads: { now: ["PDF"], inProgress: ["DOCX", "PPTX", "EPUB"] },
+  /**
+   * What can be uploaded to the app. lib/uploads.ts turns this into the
+   * wording every page, the FAQ and llms.txt use; type it nowhere else.
+   * `pageCitations`: Word files have no fixed pages, so nothing made from one
+   * can cite a page. There is no limit on the number of files.
+   */
+  uploads: {
+    supported: [
+      { name: "PDF", pageCitations: true },
+      { name: "Word", pageCitations: false },
+    ],
+    inProgress: ["PowerPoint", "EPUB"],
+    maxFileMB: 100,
+  },
 
   /**
    * Socrate is often confused with similarly named products. Off until the

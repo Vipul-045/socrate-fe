@@ -15,7 +15,7 @@ const page: SeoPage = {
     "Revise for Mumbai University semester exams from your own notes: start from your programme's NEP-2020 syllabus, practise module by module, 7-day plan.",
   h1: "Revise for Mumbai University semester exams from your own PDFs",
   intro:
-    "Socrate (socrate.in) helps you revise for University of Mumbai semester exams from the notes and PDFs you were taught from. Start from your programme's syllabus, upload each module as a PDF, get explanations that cite the page, then practise with quizzes, flashcards and timed practice exams.",
+    "Socrate (socrate.in) helps you revise for University of Mumbai semester exams from the notes and PDFs you were taught from. Start from your programme's syllabus, upload each module as a {upload type} file, get explanations that cite the page in your PDFs, then practise with quizzes, flashcards and timed practice exams.",
   sections: [
     {
       heading: "How Mumbai University semester exams are set",
@@ -55,18 +55,18 @@ const page: SeoPage = {
     {
       heading: "Make the syllabus the map",
       body: [
-        "Upload your syllabus alongside your notes and use it to decide what to practise. If a topic is on the syllabus but not in your notes, that's a gap to fill before the exam, not after. Ask Socrate where each syllabus topic appears in your material; the citations point to the exact pages, and a topic with nothing to cite needs a new source.",
+        "Upload your syllabus alongside your notes and use it to decide what to practise. If a topic is on the syllabus but not in your notes, that's a gap to fill before the exam, not after. Ask Socrate where each syllabus topic appears in your material; in a PDF, the citations point to the exact pages, and a topic with nothing to cite needs a new source.",
       ],
     },
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works from the PDFs you upload; it doesn't come with Mumbai University syllabi, past papers or answer keys, and it isn't affiliated with the University of Mumbai. Uploads are PDF today, with DOCX, PPTX and EPUB support in progress.",
+        "Socrate works from the files you upload; it doesn't come with Mumbai University syllabi, past papers or answer keys, and it isn't affiliated with the University of Mumbai. You can upload {uploads}; {uploads in progress}. {page citations}.",
       ],
     },
   ],
   faqs: [
-    { q: "Does Socrate have Mumbai University past papers?", a: "No. Socrate works from the PDFs you upload. If you have past papers as PDFs, upload them and ask about the questions in them." },
+    { q: "Does Socrate have Mumbai University past papers?", a: "No. Socrate works from the files you upload. If you have past papers as PDFs, upload them and ask about the questions in them." },
     { q: "Where do I find my syllabus?", a: "The University of Mumbai publishes syllabi on its website, including NEP-2020 syllabi for undergraduate and postgraduate programmes. Download the one for your programme and semester." },
     { q: "Can I practise one module at a time?", a: "Yes. Upload each module as its own PDF and make quizzes, flashcards and notes from it separately." },
     { q: "Can I practise writing longer answers?", a: "Yes. Choose free-response questions, which ask you to write the answer in your own words." },
