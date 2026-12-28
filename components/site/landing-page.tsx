@@ -100,6 +100,7 @@ function ComparisonTable({ comparison, cells }: { comparison: Comparison; cells:
   const sources = comparison.rows
     .map((row) => row.source)
     .filter((source, i, all) => all.findIndex((s) => s.url === source.url) === i);
+  const columnLabel = comparison.columnLabel ?? comparison.competitor;
   const socrateCell = (value: string) =>
     value === FREE_ALLOWANCE ? cells.free : value === PLAN_PRICES ? cells.prices : value;
 
@@ -111,7 +112,7 @@ function ComparisonTable({ comparison, cells }: { comparison: Comparison; cells:
           <tr className="border-b border-line-strong">
             <th scope="col" className="py-3 pr-4 font-medium text-ink-muted">&nbsp;</th>
             <th scope="col" className="py-3 pr-4 font-medium text-ink">Socrate</th>
-            <th scope="col" className="py-3 font-medium text-ink">{comparison.competitor}</th>
+            <th scope="col" className="py-3 font-medium text-ink">{columnLabel}</th>
           </tr>
         </thead>
         <tbody className="max-md:block">
@@ -125,7 +126,7 @@ function ComparisonTable({ comparison, cells }: { comparison: Comparison; cells:
                 {socrateCell(row.socrate)}
               </td>
               <td className="py-3 text-ink-soft max-md:block max-md:pb-0 max-md:pt-1">
-                <span className="font-medium text-ink md:hidden">{comparison.competitor}: </span>
+                <span className="font-medium text-ink md:hidden">{columnLabel}: </span>
                 {row.them}{" "}
                 <a
                   href={row.source.url}

@@ -25,6 +25,8 @@ export type ComparisonRow = {
 
 export type Comparison = {
   competitor: string;
+  /** The competitor's name in the comparison table, when it differs from `competitor`. */
+  columnLabel?: string;
   lastChecked: string;
   rows: ComparisonRow[];
   /** "When Knowt is the better choice". */
@@ -75,7 +77,7 @@ export const FREE_ALLOWANCE = "{free allowance}";
 export const PLAN_PRICES = "{plan prices}";
 
 const KNOWT_CHECKED = "2026-12-02";
-const NOTEBOOK_CHECKED = "2026-12-02";
+const NOTEBOOK_CHECKED = "2026-12-28";
 
 export const LANDING_PAGES: LandingPage[] = [
   {
@@ -419,8 +421,8 @@ export const LANDING_PAGES: LandingPage[] = [
     label: "NotebookLM alternative",
     title: "NotebookLM Alternative for Students",
     description:
-      "A NotebookLM alternative built for exams: Socrate answers from your PDFs with page citations, builds timed practice exams, and is priced in rupees.",
-    h1: "NotebookLM alternative for college students",
+      "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: page citations, quizzes, timed practice exams and file types.",
+    h1: "NotebookLM (now Gemini Notebook) alternative for college students",
     answer:
       "Socrate does what students use NotebookLM for — cited answers from their own PDFs — inside a study platform built for exams, with timed practice exams, downloadable notes and pricing in rupees.",
     intro: [
@@ -440,61 +442,62 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     comparison: {
       competitor: "NotebookLM",
+      columnLabel: "NotebookLM (Gemini Notebook)",
       lastChecked: NOTEBOOK_CHECKED,
       rows: [
         {
           label: "What it is",
           socrate: "A study platform for college students",
           them: "\"an AI-powered research assistant\"",
-          source: { label: "Google help: overview", url: "https://support.google.com/notebooklm/answer/16164461" },
+          source: { label: "Google help: overview", url: "https://support.google.com/gemininotebook/answer/16164461" },
         },
         {
           label: "Sources you can add",
           socrate: "PDF (DOCX, PPTX and EPUB in progress)",
           them: "PDF, Google Docs, Slides and Sheets, docx, pptx, txt, Markdown, CSV, ePub, images, audio, web pages, public YouTube videos, pasted text",
-          source: { label: "Google help: sources", url: "https://support.google.com/notebooklm/answer/16215270" },
+          source: { label: "Google help: sources", url: "https://support.google.com/gemininotebook/answer/16215270" },
         },
         {
           label: "Answers cite your sources",
           socrate: "Yes, the page and section",
           them: "Yes, \"clear in-line citations\"",
-          source: { label: "Google help: overview", url: "https://support.google.com/notebooklm/answer/16164461" },
+          source: { label: "Google help: overview", url: "https://support.google.com/gemininotebook/answer/16164461" },
         },
         {
           label: "Flashcards and quizzes",
           socrate: "Yes, from your PDF",
           them: "Yes, with easy, medium and hard difficulty",
-          source: { label: "Google help: flashcards and quizzes", url: "https://support.google.com/notebooklm/answer/16958963" },
+          source: { label: "Google help: flashcards and quizzes", url: "https://support.google.com/gemininotebook/answer/16958963" },
         },
         {
           label: "Audio, video overviews and mind maps",
           socrate: "No",
           them: "Yes",
-          source: { label: "Google help: studio", url: "https://support.google.com/notebooklm/answer/16206563" },
+          source: { label: "Google help: studio", url: "https://support.google.com/gemininotebook/answer/16206563" },
         },
         {
           label: "Exporting",
           socrate: "Notes download as formatted PDFs",
           them: "Reports export to Google Docs; flashcards download as CSV",
-          source: { label: "Google help: studio", url: "https://support.google.com/notebooklm/answer/16206563" },
+          source: { label: "Google help: studio", url: "https://support.google.com/gemininotebook/answer/16206563" },
         },
         {
           label: "Free version",
           socrate: FREE_ALLOWANCE,
           them: "Yes: up to 100 notebooks, 50 sources each",
-          source: { label: "Google help: plans and limits", url: "https://support.google.com/notebooklm/answer/16213268" },
+          source: { label: "Google help: plans and limits", url: "https://support.google.com/gemininotebook/answer/16213268" },
         },
         {
           label: "Paid plans",
           socrate: PLAN_PRICES,
           them: "Higher limits with Google AI Plus, Pro or Ultra",
-          source: { label: "Google help: plans and limits", url: "https://support.google.com/notebooklm/answer/16213268" },
+          source: { label: "Google help: plans and limits", url: "https://support.google.com/gemininotebook/answer/16213268" },
         },
         {
           label: "Account",
           socrate: "Email or Google sign-in",
           them: "A Google Account, and above the age of consent",
-          source: { label: "Google help: overview", url: "https://support.google.com/notebooklm/answer/16164461" },
+          source: { label: "Google help: overview", url: "https://support.google.com/gemininotebook/answer/16164461" },
         },
       ],
       theyFit: {
