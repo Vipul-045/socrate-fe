@@ -5,10 +5,11 @@ import { ArrowRight } from "lucide-react";
 import { SiteShell } from "@/components/site/site-shell";
 import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
-import { Container, MonoLabel } from "@/components/site/primitives";
+import { Container, MonoLabel, TextLink } from "@/components/site/primitives";
 import { JsonLd } from "@/components/site/json-ld";
 import { POSTS, getPost, formatPostDate, type Block } from "@/lib/blog";
 import { postOgAlt } from "@/lib/og";
+import { siteRoutes } from "@/lib/routes";
 import { blogPostJsonLd, blogPostTrail, ogImagePath, pageMetadata } from "@/lib/seo";
 
 type Params = Promise<{ slug: string }>;
@@ -31,6 +32,21 @@ export async function generateMetadata({ params }: { params: Params }) {
     },
     image: { url: ogImagePath(`/blog/${post.slug}`), alt: postOgAlt(post) },
   });
+}
+
+/** A paragraph, with its in-text link while the linked page is indexable. */
+function Paragraph({ block }: { block: Extract<Block, { type: "p" }> }) {
+  const { text, link } = block;
+  if (!link || !siteRoutes().some((route) => route.path === link.href && route.index)) return text;
+  const at = text.indexOf(link.text);
+  if (at === -1) throw new Error(`lib/blog.ts: "${link.text}" isn't in the paragraph it links from`);
+  return (
+    <>
+      {text.slice(0, at)}
+      <TextLink href={link.href}>{link.text}</TextLink>
+      {text.slice(at + link.text.length)}
+    </>
+  );
 }
 
 /** Essay body is set in Crimson; headings drop back to the sans. */
@@ -71,7 +87,7 @@ function Blocks({ blocks }: { blocks: Block[] }) {
           default:
             return (
               <p key={i} className="mb-[1.15em] last:mb-0">
-                {block.text}
+                <Paragraph block={block} />
               </p>
             );
         }

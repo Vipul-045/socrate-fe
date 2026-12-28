@@ -10,7 +10,8 @@
  */
 
 export type Block =
-  | { type: "p"; text: string }
+  /** `link.text` is the part of `text` that links; a page that isn't indexable is left as plain text. */
+  | { type: "p"; text: string; link?: { text: string; href: string } }
   | { type: "h2"; text: string }
   | { type: "quote"; text: string }
   | { type: "list"; items: string[] };
@@ -37,6 +38,7 @@ export const POSTS: Post[] = [
     title: "Why re-reading your notes doesn't work",
     metaTitle: "Why Re-reading Notes Doesn't Work",
     date: "2026-03-24",
+    updated: "2026-12-28",
     readingMinutes: 6,
     category: "Study methods",
     excerpt:
@@ -93,6 +95,7 @@ export const POSTS: Post[] = [
       {
         type: "p",
         text: "The reason most students don't study this way is that writing good questions about a document is slower than highlighting it. That is the step we automate: upload the PDF and Socrate generates the questions, marks what you couldn't answer, and brings those back later. The method is decades old. We just removed the part that made it tedious.",
+        link: { text: "upload the PDF and Socrate generates the questions", href: "/pdf-to-quiz" },
       },
     ],
   },
@@ -101,6 +104,7 @@ export const POSTS: Post[] = [
     title: "How we built an AI tutor that cites its sources",
     metaTitle: "An AI Tutor That Cites Its Sources",
     date: "2026-03-11",
+    updated: "2026-12-28",
     readingMinutes: 4,
     category: "Product",
     excerpt:
@@ -141,7 +145,8 @@ export const POSTS: Post[] = [
       },
       {
         type: "p",
-        text: "It also keeps us honest. When the retrieval layer is weak, bad citations are obvious to every user immediately — which is a much better bug report than a plausible-sounding paragraph.",
+        text: "It also keeps us honest. When the retrieval layer is weak, bad citations are obvious to every user immediately — which is a much better bug report than a plausible-sounding paragraph. To see it on your own material, chat with a PDF and open the pages it cites.",
+        link: { text: "chat with a PDF", href: "/chat-with-pdf" },
       },
     ],
   },

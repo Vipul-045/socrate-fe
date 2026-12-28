@@ -1,10 +1,12 @@
 import {
+  ArrowLinks,
   Container,
   MonoLabel,
   Section,
 } from "@/components/site/primitives";
 import { Reveal } from "@/components/motion/reveal";
 import { SHOWCASE } from "@/lib/content";
+import { homeLinks, type HomeLink } from "@/lib/home-links";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,11 +24,13 @@ const chip =
 function Band({
   id,
   copy,
+  links,
   flip = false,
   children,
 }: {
   id: string;
   copy: { eyebrow: string; title: string; body: string };
+  links: HomeLink[];
   flip?: boolean;
   children: React.ReactNode;
 }) {
@@ -44,6 +48,7 @@ function Band({
             <p className="mt-[clamp(1rem,2vw,1.25rem)] text-base leading-[1.7] text-pretty text-ink-soft">
               {copy.body}
             </p>
+            <ArrowLinks links={links} className="mt-3" />
           </Reveal>
           <Reveal delay={0.1} className="min-w-0">
             {children}
@@ -167,13 +172,13 @@ function NotesMock() {
 export function Showcase() {
   return (
     <>
-      <Band id="understand" copy={SHOWCASE.understand}>
+      <Band id="understand" copy={SHOWCASE.understand} links={homeLinks("understand")}>
         <ChatMock />
       </Band>
-      <Band id="practice" copy={SHOWCASE.practice} flip>
+      <Band id="practice" copy={SHOWCASE.practice} links={homeLinks("practice")} flip>
         <QuizMock />
       </Band>
-      <Band id="revise" copy={SHOWCASE.revise}>
+      <Band id="revise" copy={SHOWCASE.revise} links={homeLinks("revise")}>
         <NotesMock />
       </Band>
     </>

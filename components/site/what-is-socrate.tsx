@@ -1,5 +1,6 @@
-import { Container, MonoLabel, Section, TextLink } from "@/components/site/primitives";
+import { ArrowLinks, Container, MonoLabel, Section, TextLink } from "@/components/site/primitives";
 import { Reveal } from "@/components/motion/reveal";
+import { homeLinks } from "@/lib/home-links";
 import { SITE } from "@/site.config";
 
 /**
@@ -29,6 +30,7 @@ export function WhatIsSocrate() {
               progress. <TextLink href="/features">See every feature</TextLink>{" "}
               or <TextLink href="/pricing">compare plans</TextLink>.
             </p>
+            <ArrowLinks links={homeLinks("whatIsSocrate")} className="-mt-1" />
           </div>
         </Reveal>
       </Container>
