@@ -33,7 +33,10 @@
  *            lib/stale-claims.ts) in the text, markup or metadata, or in
  *            llms.txt; an unfilled {placeholder} (lib/placeholders.ts) in the
  *            text, alt text, labels, metadata or markup of any page, drafts
- *            and sign-in pages included, or in llms.txt and the sitemap.
+ *            and sign-in pages included, or in llms.txt and the sitemap;
+ *            while SITE.chatCitesPages is false, any claim that chat answers
+ *            or quiz explanations cite a page or section
+ *            (lib/citation-claims.ts), on a published page or in llms.txt.
  *  Content   (content/pages) drafts: noindex, out of the sitemap and
  *            llms.txt, linked from no crawled page; published pages:
  *            indexable, in the sitemap with lastmod = lastReviewed; no rupee
@@ -77,6 +80,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { citationClaims } from "../lib/citation-claims.ts";
 import { unfilledPlaceholders } from "../lib/placeholders.ts";
 import { staleClaims } from "../lib/stale-claims.ts";
 import { SITE as CONFIG } from "../site.config.ts";
@@ -272,6 +276,33 @@ function checkPlaceholders(path: string, html: string) {
   for (const token of unfilledPlaceholders(allCopy(html))) fail(path, `unfilled placeholder ${token}`);
 }
 
+/** A page's copy as separate blocks (paragraph, cell, list item, heading, meta tag, JSON-LD string). */
+function copyBlocks(html: string): string[] {
+  const body = (html.match(/<body[\s\S]*<\/body>/i)?.[0] ?? html).replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ");
+  const text = body
+    .split(/<\/?(?:p|li|ul|ol|h[1-6]|td|th|tr|table|div|section|article|header|footer|main|nav|dl|dt|dd|figure|figcaption|details|summary|button|label|blockquote|br)\b[^>]*>/i)
+    .map(textOf);
+  const tags = html.replace(/<script[\s\S]*?<\/script>/gi, " ").match(/<[a-z][^>]*>/gi) ?? [];
+  const attributes = tags.flatMap((tag) => ["content", "alt", "aria-label", "title"].map((name) => attr(tag, name) ?? ""));
+  const strings = (value: unknown): string[] =>
+    typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+  const markup = jsonLdBlocks(html).flatMap((block) => {
+    try {
+      return strings(JSON.parse(block));
+    } catch {
+      return []; // reported by the schema check
+    }
+  });
+  return [...new Set([titleOf(html), ...text, ...attributes, ...markup])].filter(Boolean);
+}
+
+/** Until the app's chat cites pages, nothing published may say it does. */
+function checkCitationClaims(path: string, blocks: string[]) {
+  if (CONFIG.chatCitesPages) return;
+  const claims = new Set(blocks.flatMap(citationClaims));
+  for (const claim of claims) fail(path, `says answers cite a page while SITE.chatCitesPages is false: "${claim}"`);
+}
+
 /* ─── Pages ─── */
 
 type Seen = { titles: Map<string, string>; descriptions: Map<string, string>; h1s: Map<string, string> };
@@ -403,6 +434,7 @@ async function checkPage(path: string, sitemapUrl: string, seen: Seen) {
     fail(path, `placeholder "${placeholder[0]}" in visible text: …${text.slice(Math.max(0, i - 40), i + 40)}…`);
   }
   checkPlaceholders(path, html);
+  checkCitationClaims(path, copyBlocks(html));
   for (const claim of staleClaims([text, ...jsonLdBlocks(html), title, description, meta(html, "og:image:alt")].join("\n"))) {
     fail(path, `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
   }
@@ -649,6 +681,7 @@ for (const bad of BAD_PATHS) {
   if (/\bnull\b|\bundefined\b|NaN|₹null|TODO/.test(body)) fail("/llms.txt", "placeholder text");
   for (const claim of staleClaims(body)) fail("/llms.txt", `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
   for (const token of unfilledPlaceholders(body)) fail("/llms.txt", `unfilled placeholder ${token}`);
+  checkCitationClaims("/llms.txt", body.split("\n"));
   for (const url of sitemapUrls) if (!body.includes(`(${url})`)) fail("/llms.txt", `doesn't list ${url}`);
 }
 

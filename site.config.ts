@@ -188,6 +188,14 @@ export const SITE = {
   },
 
   /**
+   * Whether the app's chat answers cite the page they came from. While this is
+   * false, scripts/seo-check.mts fails if a published page or llms.txt says
+   * they do (lib/citation-claims.ts). Set it to true only once the live app
+   * does it for every user; then the copy may say so again.
+   */
+  chatCitesPages: false as boolean,
+
+  /**
    * Socrate is often confused with similarly named products. Off until the
    * owner approves the wording; when on, llms.txt carries the line.
    */
