@@ -5,6 +5,7 @@
  */
 
 import { SITE } from "@/site.config";
+import { hasTodo } from "@/lib/todo";
 import {
   allowanceSentence,
   freePlan,
@@ -297,7 +298,8 @@ export function paidPlansPhrase(plans: SitePlan[]): string {
 /**
  * The full FAQ, as shown on /faq and marked up there as FAQPage. Answers
  * that state a price or a limit are built from the plans the page read
- * (lib/plans.ts), so they can't drift from /pricing.
+ * (lib/plans.ts), so they can't drift from /pricing. A question whose
+ * answer is still a TODO(founder) is left out of both until it's filled in.
  */
 export function getFaqs(plans: SitePlan[]): FaqItem[] {
   const free = freePlan(plans);
@@ -333,6 +335,10 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
         ]
       : []),
     {
+      q: "How many PDFs can I upload on the Free plan?",
+      a: "TODO(founder): real upload limit",
+    },
+    {
       q: "How does paying for a plan work?",
       a: `You pay once for one period of a plan${paid ? `: ${paid}` : ""}. Prices include taxes. Payments are handled securely by Razorpay — card, UPI, net banking and wallets all work. Nothing is charged again unless you choose to renew.`,
     },
@@ -360,7 +366,7 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
       q: "Do you offer student discounts?",
       a: STUDENT_DISCOUNT_ANSWER,
     },
-  ];
+  ].filter((faq) => !hasTodo(faq.a));
 }
 
 /**

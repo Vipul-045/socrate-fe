@@ -7,7 +7,7 @@ description: Create a new exam or comparison page for socrate.in (content/pages)
 
 Creates one page in the content model (`content/pages/<slug>.ts`, typed by `lib/seo-pages.ts`) as **`status: "draft"`**. A person reviews it and flips it to `"published"`; you never do.
 
-The site's job is to be cited correctly by search engines and AI assistants. One wrong fact or copy-pasted page does more harm than a missing page. When unsure, leave a visible `TODO(founder): …` rather than guess.
+The site's job is to be cited correctly by search engines and AI assistants. One wrong fact or copy-pasted page does more harm than a missing page. When unsure, leave a `TODO(founder): …` at the end of the sentence or paragraph rather than guess: it shows in `npm run dev`, is cut from every built page, and blocks publishing.
 
 ## Hard rules
 

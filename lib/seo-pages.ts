@@ -8,6 +8,7 @@
  * Publishing gate:
  *   status "draft"      → rendered (so it can be reviewed on a preview) but
  *                         noindex, follow; never listed or linked anywhere.
+ *                         Its TODO(founder) notes show in `next dev` only.
  *   status "published"  → indexable, in the sitemap with lastmod = lastReviewed.
  * Only a person flips a page to "published", after checking every fact in it.
  *
@@ -18,6 +19,7 @@
 
 import type { FaqItem } from "@/lib/content";
 import { LANDING_PAGES } from "@/lib/landing-pages";
+import { withoutTodo } from "@/lib/todo";
 import { SEO_PAGES } from "@/content/pages";
 
 export type SeoPageKind = "exam-hub" | "exam" | "comparison";
@@ -134,6 +136,27 @@ export function relatedLinks(page: SeoPage): RelatedLink[] {
 
 const relatedExists = (slug: string, pages: SeoPage[]) =>
   pages.some((other) => other.slug === slug) || LANDING_PAGES.some((other) => other.slug === slug);
+
+/** The page with its TODO(founder) notes cut out: what a draft shows outside `next dev`. */
+export function withoutTodos(page: SeoPage): SeoPage {
+  const lines = (items: string[]) => items.map(withoutTodo).filter(Boolean);
+  return {
+    ...page,
+    intro: withoutTodo(page.intro),
+    sections: page.sections.map((section) => ({
+      ...section,
+      body: lines(section.body),
+      ...(section.list && { list: lines(section.list) }),
+      ...(section.table && {
+        table: {
+          ...section.table,
+          rows: section.table.rows.map((row) => ({ ...row, them: withoutTodo(row.them) || "Not confirmed yet" })),
+        },
+      }),
+    })),
+    faqs: page.faqs?.map((faq) => ({ ...faq, a: withoutTodo(faq.a) })).filter((faq) => faq.a),
+  };
+}
 
 /** Every word of body copy a reader gets: intro, sections and FAQ. */
 export function pageText(page: SeoPage): string {

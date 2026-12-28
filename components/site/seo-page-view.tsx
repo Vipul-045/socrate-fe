@@ -6,7 +6,7 @@ import { CtaBand } from "@/components/site/cta-band";
 import { JsonLd } from "@/components/site/json-ld";
 import { Container, MonoLabel, PageHeader, Section, TextLink } from "@/components/site/primitives";
 import { seoPageJsonLd } from "@/lib/seo";
-import { type SeoPage, type SeoSection, seoPagePath } from "@/lib/seo-pages";
+import { type SeoPage, type SeoSection, seoPagePath, withoutTodos } from "@/lib/seo-pages";
 import { SITE } from "@/site.config";
 
 /**
@@ -119,7 +119,7 @@ function SectionBody({ section }: { section: SeoSection }) {
 }
 
 export function SeoPageView({
-  page,
+  page: content,
   trail,
   eyebrow,
   listing,
@@ -137,6 +137,8 @@ export function SeoPageView({
   /** Published exam pages, for a comparison page's "exam guides" mention. */
   examLinks?: { label: string; href: string }[];
 }) {
+  // A draft's open TODO(founder) notes are for whoever is writing it.
+  const page = process.env.NODE_ENV === "development" ? content : withoutTodos(content);
   const path = seoPagePath(page);
   const signupHref = `${SITE.signupPath}&utm_source=site&utm_medium=seo-page&utm_campaign=${encodeURIComponent(page.slug)}`;
   const faqs = page.faqs ?? [];
