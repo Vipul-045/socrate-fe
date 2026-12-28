@@ -48,13 +48,12 @@ export const TITLE_TEMPLATE = `%s${TITLE_SUFFIX}`;
  * that are out of scope for that change:
  *  - /pricing: its title, description and metadata stay exactly as they were
  *    (pinned in pageMetadata below).
- *  - the root layout's defaults, which only routes without their own metadata
- *    inherit — in practice /checkout, which is left untouched.
+ *  - the root layout's default title, which only routes without their own
+ *    metadata inherit. Its default description is DEFAULT_DESCRIPTION; in
+ *    practice that is what /checkout shows.
  */
 export const LEGACY_TITLE_TEMPLATE = `%s — ${SITE_NAME}`;
 export const LEGACY_DEFAULT_TITLE = "Socrate — The Study Platform for Notes, Quizzes & Revision";
-export const LEGACY_DEFAULT_DESCRIPTION =
-  "Socrate (socrate.in) is a study platform for students: upload PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise.";
 const PINNED_PATHS = new Set(["/pricing"]);
 
 /** Served by app/opengraph-image.tsx, which reads its size and alt from here. */
