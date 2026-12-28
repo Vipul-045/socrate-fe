@@ -9,4 +9,11 @@ next-env.d.ts
 # OS and build artefacts
 .DS_Store
 *.tsbuildinfo
-chrome-prof2/
+
+# Local tool output: browser profiles hold cookies, history and saved logins,
+# so none of it may ever be committed
+chrome-prof*/
+.chrome*/
+.lighthouseci/
+test-results/
+*.log

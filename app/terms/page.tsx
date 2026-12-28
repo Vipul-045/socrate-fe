@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from "@/lib/content";
 import { LegalPage, type LegalSection } from "@/components/site/legal-page";
 import { pageMetadata } from "@/lib/seo";
 
@@ -135,7 +136,7 @@ export default function TermsPage() {
   return (
     <LegalPage
       title="Terms & Conditions"
-      updated="November 29, 2026"
+      updated={LEGAL_UPDATED.terms}
       intro="Please read these terms carefully before using Socrate. By using the platform, you agree to be bound by them. We've kept it plain and simple — no legal walls."
       sections={sections}
     />

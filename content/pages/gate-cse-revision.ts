@@ -11,7 +11,7 @@ const page: SeoPage = {
     "Revise for the GATE CS & IT paper from your own course notes and textbooks: map the syllabus to your PDFs, practise numerical and MSQ questions, 7-day plan.",
   h1: "GATE CS and IT revision from your own notes and textbooks",
   intro:
-    "Socrate (socrate.in) helps you revise for the GATE Computer Science and Information Technology (CS) paper from your own course notes and textbook PDFs: map each syllabus section to an upload, get explanations that cite the page, then practise with quizzes, flashcards and timed practice exams.",
+    "Socrate (socrate.in) helps you revise for the GATE Computer Science and Information Technology (CS) paper from your own course notes and textbook PDFs: map each syllabus section to an upload, get clear explanations, then practise with quizzes, flashcards and timed practice exams.",
   sections: [
     {
       heading: "How the CS paper is set",
@@ -41,11 +41,11 @@ const page: SeoPage = {
       ],
       days: [
         { label: "Day 1", text: "Open the CS syllabus PDF and pick this week's two sections. Upload the matching notes and textbook chapters, one PDF each, and make notes for each upload to see what it covers against the syllabus." },
-        { label: "Day 2", text: "First subject: ask about the algorithms, proofs or definitions you've forgotten. Answers cite the page and section of your textbook, so check each one there before moving on." },
-        { label: "Day 3", text: "Quiz yourself on the first subject with multiple select and free-response questions. For anything you get wrong, open the cited section and rework it by hand." },
+        { label: "Day 2", text: "First subject: ask about the algorithms, proofs or definitions you've forgotten. Check each answer in your textbook before moving on." },
+        { label: "Day 3", text: "Quiz yourself on the first subject with multiple select and free-response questions. For anything you get wrong, open your textbook and rework it by hand." },
         { label: "Day 4", text: "Repeat days 2 and 3 for the second subject. Practise problems that end in a number — costs, counts, sizes, probabilities — since numerical answer questions give you no options to check against." },
         { label: "Day 5", text: "Make flashcards for the facts you must recall instantly: complexities, definitions, standard results and formulas from Engineering Mathematics." },
-        { label: "Day 6", text: "Take a timed practice exam across both subjects and review every answer with the section it came from. Then take a CS mock test from the GATE website to practise with the real interface and on-screen calculator." },
+        { label: "Day 6", text: "Take a timed practice exam across both subjects and review every answer. Then take a CS mock test from the GATE website to practise with the real interface and on-screen calculator." },
         { label: "Day 7", text: "Revise from your edited notes, downloaded as PDFs, and the flashcards you keep missing. Tick off the week's sections on the syllabus and pick the next two." },
       ],
     },
@@ -59,14 +59,14 @@ const page: SeoPage = {
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works from the PDFs you upload; it doesn't come with GATE syllabi, past papers, question banks or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. Uploads are PDF today, with DOCX, PPTX and EPUB support in progress, so export slides or typed notes to PDF first.",
+        "Socrate works from the files you upload; it doesn't come with GATE syllabi, past papers, question banks or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. You can upload {uploads}; {uploads in progress}. {page references}. Export slides to PDF first.",
       ],
     },
   ],
   faqs: [
     { q: "Does Socrate know the GATE CS syllabus?", a: "No. Download the current CS syllabus PDF from the GATE website, then upload your notes and textbook chapters for each section. Socrate works from what you upload." },
     { q: "Is Engineering Mathematics part of the CS paper?", a: "On the GATE 2027 website, Engineering Mathematics is included within the CS paper's subject marks. Check the current year's GATE website, as the organisers revise the papers." },
-    { q: "Can Socrate help with numerical answer questions?", a: "Socrate can explain a method from your textbook with the page cited and quiz you on it. Practise working each problem to a final number on paper, since numerical answer questions have no options to choose from." },
+    { q: "Can Socrate help with numerical answer questions?", a: "Socrate can explain a method from your textbook and quiz you on it. Practise working each problem to a final number on paper, since numerical answer questions have no options to choose from." },
     { q: "Can I upload a whole textbook?", a: "You can, but one chapter per upload works better: quizzes, flashcards and notes stay focused on one topic, and you can see which topics are weak." },
     { q: "Is Socrate affiliated with GATE or the IITs?", a: "No. Socrate is an independent study platform. For dates, syllabus and rules, use the current year's GATE website." },
   ],
@@ -80,7 +80,7 @@ const page: SeoPage = {
   ],
   lastReviewed: "2026-12-15",
   related: ["gate-revision-from-pdfs", "gate-ece-revision"],
-  tool: { label: "Chat with a PDF, with page citations", href: "/chat-with-pdf" },
+  tool: { label: "Chat with a PDF", href: "/chat-with-pdf" },
 };
 
 export default page;

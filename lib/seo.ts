@@ -28,7 +28,7 @@ export const DEFAULT_TITLE = SITE.brandWithDescriptor;
 
 /** The homepage meta description: the brand line, condensed for snippets. */
 export const DEFAULT_DESCRIPTION =
-  "Socrate (socrate.in) is a study platform for college students: upload PDFs, get answers that cite the page, then practise with quizzes and flashcards.";
+  "Socrate (socrate.in) is a study platform for college students: upload PDFs, get clear explanations, then practise with quizzes and flashcards.";
 
 /**
  * What Socrate is, in one sentence: SITE.brandLine. Used word for word on
@@ -48,13 +48,12 @@ export const TITLE_TEMPLATE = `%s${TITLE_SUFFIX}`;
  * that are out of scope for that change:
  *  - /pricing: its title, description and metadata stay exactly as they were
  *    (pinned in pageMetadata below).
- *  - the root layout's defaults, which only routes without their own metadata
- *    inherit — in practice /checkout, which is left untouched.
+ *  - the root layout's default title, which only routes without their own
+ *    metadata inherit. Its default description is DEFAULT_DESCRIPTION; in
+ *    practice that is what /checkout shows.
  */
 export const LEGACY_TITLE_TEMPLATE = `%s — ${SITE_NAME}`;
 export const LEGACY_DEFAULT_TITLE = "Socrate — The Study Platform for Notes, Quizzes & Revision";
-export const LEGACY_DEFAULT_DESCRIPTION =
-  "Socrate (socrate.in) is a study platform for students: upload PDFs, get answers that cite the page, practise with quizzes and flashcards, and revise.";
 const PINNED_PATHS = new Set(["/pricing"]);
 
 /** Served by app/opengraph-image.tsx, which reads its size and alt from here. */
@@ -249,6 +248,7 @@ export type Crumb = { name: string; path: string };
  * same entry, so the two always match.
  */
 export const PAGE_TRAILS = {
+  features: [{ name: "Features", path: "/features" }],
   pricing: [{ name: "Pricing", path: "/pricing" }],
   faq: [{ name: "FAQ", path: "/faq" }],
   about: [{ name: "About", path: "/about" }],
@@ -351,6 +351,13 @@ export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
       faqPage("/pricing", faqs),
       breadcrumbs(...PAGE_TRAILS.pricing),
     ],
+  };
+}
+
+export function featuresJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [breadcrumbs(...PAGE_TRAILS.features)],
   };
 }
 

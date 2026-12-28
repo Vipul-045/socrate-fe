@@ -1,10 +1,12 @@
 import {
+  ArrowLinks,
   Container,
   MonoLabel,
   Section,
 } from "@/components/site/primitives";
 import { Reveal } from "@/components/motion/reveal";
 import { SHOWCASE } from "@/lib/content";
+import { homeLinks, type HomeLink } from "@/lib/home-links";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,17 +18,17 @@ import { cn } from "@/lib/utils";
 
 const mockCard =
   "min-w-0 rounded-xl border border-line-strong bg-card p-[clamp(1.125rem,2.8vw,2rem)]";
-const chip =
-  "inline-flex h-[26px] items-center rounded-md border border-line-strong px-2.5 font-mono text-xs text-ink-soft";
 
 function Band({
   id,
   copy,
+  links,
   flip = false,
   children,
 }: {
   id: string;
   copy: { eyebrow: string; title: string; body: string };
+  links: HomeLink[];
   flip?: boolean;
   children: React.ReactNode;
 }) {
@@ -44,6 +46,7 @@ function Band({
             <p className="mt-[clamp(1rem,2vw,1.25rem)] text-base leading-[1.7] text-pretty text-ink-soft">
               {copy.body}
             </p>
+            <ArrowLinks links={links} className="mt-3" />
           </Reveal>
           <Reveal delay={0.1} className="min-w-0">
             {children}
@@ -69,10 +72,6 @@ function ChatMock() {
           chain recycles NADH back into NAD⁺, and that chain only runs when
           oxygen is there to accept electrons at the end.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <span className={chip}>p. 142 · §6.3</span>
-          <span className={chip}>p. 147 · Fig. 6.9</span>
-        </div>
       </div>
     </div>
   );
@@ -167,13 +166,13 @@ function NotesMock() {
 export function Showcase() {
   return (
     <>
-      <Band id="understand" copy={SHOWCASE.understand}>
+      <Band id="understand" copy={SHOWCASE.understand} links={homeLinks("understand")}>
         <ChatMock />
       </Band>
-      <Band id="practice" copy={SHOWCASE.practice} flip>
+      <Band id="practice" copy={SHOWCASE.practice} links={homeLinks("practice")} flip>
         <QuizMock />
       </Band>
-      <Band id="revise" copy={SHOWCASE.revise}>
+      <Band id="revise" copy={SHOWCASE.revise} links={homeLinks("revise")}>
         <NotesMock />
       </Band>
     </>

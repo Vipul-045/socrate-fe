@@ -27,15 +27,33 @@
  *            and disambiguatingDescription.
  *  Text      "Loading plans"; placeholders (TODO, Lorem, undefined, null,
  *            NaN, ₹null); "Socrates" outside the disambiguation sentence;
- *            "official" on an exam or comparison page.
+ *            "official" on an exam or comparison page; "TODO(founder)" anywhere
+ *            in the HTML, drafts included; an upload claim that is no longer
+ *            true ("PDF only", "DOCX in progress", "any size", "3 PDFs":
+ *            lib/stale-claims.ts) in the text, markup or metadata, or in
+ *            llms.txt; an unfilled {placeholder} (lib/placeholders.ts) in the
+ *            text, alt text, labels, metadata or markup of any page, drafts
+ *            and sign-in pages included, or in llms.txt and the sitemap;
+ *            while SITE.chatCitesPages is false, any claim that chat answers
+ *            or quiz explanations cite a page or section
+ *            (lib/citation-claims.ts), on a published page or in llms.txt.
  *  Content   (content/pages) drafts: noindex, out of the sitemap and
  *            llms.txt, linked from no crawled page; published pages:
  *            indexable, in the sitemap with lastmod = lastReviewed; no rupee
  *            amount, plan name or plan limit on these pages (or in the
  *            section they add to /notebooklm-alternative).
+ *  Blog      a draft post (lib/blog.ts): the same gate as a content page.
  *  Links     broken internal links (from every crawled page, footer
  *            included), sitemap URLs no page links to, renamed-page
  *            redirects that aren't a 308 to the new path.
+ *  Round 3   the home page's eight body links (label, target, 200; a page set
+ *            back to draft must lose its link); /notebooklm-alternative's
+ *            title, H1, description and column label; breadcrumbs on
+ *            /features; sitemap lastmod is a content date, never a build time;
+ *            no tracked browser profile, cookie jar, saved logins or .env.
+ *  Uploads   /faq answers how many files the Free plan takes, on the page and
+ *            in its markup; /faq, llms.txt, the home page and both comparison
+ *            pages state the types, size and formats in progress from SITE.uploads.
  *  Crawl     /robots.txt groups, /llms.txt (first line, definition,
  *            disambiguation, every sitemap URL), unknown URLs → 404.
  *
@@ -43,7 +61,8 @@
  * `git diff` against SEO_PRICING_BASE_REF (default main) shows no change to
  * the pricing / plans / checkout files or to the plan keys of site.config.ts,
  * and the rendered /pricing <title>, description, <main> (plan cards, prices,
- * badges, buttons, the Offer JSON-LD) equal docs/pricing-snapshot-before.html.
+ * badges, buttons, the Offer JSON-LD) equal docs/pricing-snapshot-before.html,
+ * apart from the shared site description (SITE.brandLine) in its JSON-LD.
  * It's opt-in: the snapshot belongs to one branch, and a later, deliberate
  * pricing change would rightly differ from it.
  *
@@ -60,6 +79,11 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { citationClaims } from "../lib/citation-claims.ts";
+import { unfilledPlaceholders } from "../lib/placeholders.ts";
+import { staleClaims } from "../lib/stale-claims.ts";
+import { SITE as CONFIG } from "../site.config.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = (process.env.SEO_BASE_URL ?? "http://localhost:3020").replace(/\/$/, "");
@@ -78,9 +102,22 @@ const DISAMBIGUATION =
 const LLMS_DISAMBIGUATION = "Not related to the philosopher Socrates or to other products named Socrate.";
 /** Out of scope for the brand-suffix change: reported, never failed. */
 const PINNED = new Set(["/pricing"]);
+const TODO_MARKER = "TODO(founder)";
 const TITLE_MAX = 60;
 const DESCRIPTION_MIN = 120;
 const DESCRIPTION_MAX = 160;
+
+/** The home page's body links: [text, target]. lib/home-links.ts renders them. */
+const HOME_LINKS = [
+  ["Chat with a PDF", "/chat-with-pdf"],
+  ["Make a quiz from a PDF", "/pdf-to-quiz"],
+  ["Make study notes from a PDF", "/notes-from-pdf"],
+  ["Make flashcards from a PDF", "/pdf-to-flashcards"],
+  ["GATE revision from your own PDFs", "/exams/gate-revision-from-pdfs"],
+  ["See all exam guides", "/exams"],
+  ["Compare with Knowt", "/socrate-vs-knowt"],
+  ["Compare with NotebookLM", "/notebooklm-alternative"],
+] as const;
 
 /** The schema.org types this site emits. Anything else is a mistake or a fake trust signal. */
 const ALLOWED_TYPES = new Set([
@@ -206,6 +243,9 @@ for (const file of readdirSync(contentDir).filter((f) => f.endsWith(".ts") && f 
 const { SEO_REDIRECTS } = (await import(pathToFileURL(join(contentDir, "redirects.ts")).href)) as {
   SEO_REDIRECTS: { from: string; to: string }[];
 };
+const { LANDING_PAGES } = (await import(pathToFileURL(join(ROOT, "lib/landing-pages.ts")).href)) as {
+  LANDING_PAGES: { slug: string; index: boolean; lastReviewed: string }[];
+};
 const contentPath = (page: ContentPage) =>
   page.kind === "exam-hub" ? "/exams" : page.kind === "exam" ? `/exams/${page.slug}` : `/${page.slug}`;
 const CONTENT_PATHS = new Set(CONTENT.map(contentPath));
@@ -225,6 +265,44 @@ function pricingProblems(text: string): string[] {
   return out;
 }
 
+/** Everything a page says: text, alt text and labels, title and metadata, JSON-LD. */
+function allCopy(html: string): string {
+  const tags = html.replace(/<script[\s\S]*?<\/script>/gi, " ").match(/<[a-z][^>]*>/gi) ?? [];
+  const attributes = tags.flatMap((tag) => ["content", "alt", "aria-label", "title", "placeholder"].map((name) => attr(tag, name) ?? ""));
+  return [visibleText(html), titleOf(html), ...attributes, ...jsonLdBlocks(html)].join("\n");
+}
+
+function checkPlaceholders(path: string, html: string) {
+  for (const token of unfilledPlaceholders(allCopy(html))) fail(path, `unfilled placeholder ${token}`);
+}
+
+/** A page's copy as separate blocks (paragraph, cell, list item, heading, meta tag, JSON-LD string). */
+function copyBlocks(html: string): string[] {
+  const body = (html.match(/<body[\s\S]*<\/body>/i)?.[0] ?? html).replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, " ");
+  const text = body
+    .split(/<\/?(?:p|li|ul|ol|h[1-6]|td|th|tr|table|div|section|article|header|footer|main|nav|dl|dt|dd|figure|figcaption|details|summary|button|label|blockquote|br)\b[^>]*>/i)
+    .map(textOf);
+  const tags = html.replace(/<script[\s\S]*?<\/script>/gi, " ").match(/<[a-z][^>]*>/gi) ?? [];
+  const attributes = tags.flatMap((tag) => ["content", "alt", "aria-label", "title"].map((name) => attr(tag, name) ?? ""));
+  const strings = (value: unknown): string[] =>
+    typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : [];
+  const markup = jsonLdBlocks(html).flatMap((block) => {
+    try {
+      return strings(JSON.parse(block));
+    } catch {
+      return []; // reported by the schema check
+    }
+  });
+  return [...new Set([titleOf(html), ...text, ...attributes, ...markup])].filter(Boolean);
+}
+
+/** Until the app's chat cites pages, nothing published may say it does. */
+function checkCitationClaims(path: string, blocks: string[]) {
+  if (CONFIG.chatCitesPages) return;
+  const claims = new Set(blocks.flatMap(citationClaims));
+  for (const claim of claims) fail(path, `says answers cite a page while SITE.chatCitesPages is false: "${claim}"`);
+}
+
 /* ─── Pages ─── */
 
 type Seen = { titles: Map<string, string>; descriptions: Map<string, string>; h1s: Map<string, string> };
@@ -234,6 +312,7 @@ async function checkPage(path: string, sitemapUrl: string, seen: Seen) {
   if (status !== 200) return fail(path, `status ${status}`);
   const text = visibleText(html);
   const pinned = PINNED.has(path);
+  if (html.includes(TODO_MARKER)) fail(path, `${TODO_MARKER} in the HTML`);
 
   const h1s = html.match(/<h1[\s>]/gi)?.length ?? 0;
   if (h1s !== 1) fail(path, `${h1s} <h1> elements`);
@@ -354,6 +433,11 @@ async function checkPage(path: string, sitemapUrl: string, seen: Seen) {
     const i = placeholder.index ?? 0;
     fail(path, `placeholder "${placeholder[0]}" in visible text: …${text.slice(Math.max(0, i - 40), i + 40)}…`);
   }
+  checkPlaceholders(path, html);
+  checkCitationClaims(path, copyBlocks(html));
+  for (const claim of staleClaims([text, ...jsonLdBlocks(html), title, description, meta(html, "og:image:alt")].join("\n"))) {
+    fail(path, `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
+  }
   if (/\bSocrates\b/.test(text.replaceAll(DISAMBIGUATION, "").replaceAll(LLMS_DISAMBIGUATION, ""))) {
     fail(path, '"Socrates" in visible text outside the disambiguation sentence');
   }
@@ -403,6 +487,9 @@ for (const url of sitemapUrls) {
 
 // Content pages: the publishing gate, and no pricing in their copy.
 const { body: llms } = await get("/llms.txt");
+const { body: homeHtml } = await get("/");
+const homeFooter = homeHtml.match(/<footer\b[\s\S]*?<\/footer>/i)?.[0] ?? "";
+const hubMain = mainHtml((await get("/exams")).body);
 const draftPaths: string[] = [];
 for (const page of CONTENT) {
   const path = contentPath(page);
@@ -415,6 +502,8 @@ for (const page of CONTENT) {
   }
   const robots = meta(html, "robots") ?? "";
   const main = textOf(mainHtml(html));
+  if (html.includes(TODO_MARKER)) fail(path, `${TODO_MARKER} in the HTML`);
+  if (!entry) checkPlaceholders(path, html); // the sitemap's pages are checked above
   for (const what of pricingProblems(main)) fail(path, `contains ${what}; content pages link to /pricing instead`);
   if (page.kind === "exam" && !/Home[\s\S]*Exams/.test(JSON.stringify(jsonLdBlocks(html)))) fail(path, "breadcrumbs aren't Home › Exams › page");
   const expectedType = page.kind === "comparison" ? "Article" : page.kind === "exam-hub" ? "CollectionPage" : "WebPage";
@@ -432,7 +521,28 @@ for (const page of CONTENT) {
     else if (page.kind !== "exam-hub" && entry.lastmod?.slice(0, 10) !== page.lastReviewed) {
       fail(path, `sitemap lastmod ${entry.lastmod} ≠ lastReviewed ${page.lastReviewed}`);
     }
+    if (page.kind === "exam") {
+      if (!hubMain.includes(`href="${path}"`)) fail(path, "published exam page isn't listed on /exams");
+      if (!homeFooter.includes(`href="${path}"`)) fail(path, "published exam page isn't in the footer");
+      if (!llms.includes(`(${url})`)) fail(path, "published exam page isn't in llms.txt");
+    }
   }
+}
+// Blog posts: the same gate.
+const { POSTS } = (await import(pathToFileURL(join(ROOT, "lib/blog.ts")).href)) as { POSTS: { slug: string; status: "draft" | "published" }[] };
+for (const { slug, status: state } of POSTS) {
+  const path = `/blog/${slug}`;
+  const inSitemap = sitemapUrls.includes(SITE + path);
+  if (state === "published") {
+    if (!inSitemap) fail(path, "published post isn't in the sitemap");
+    continue;
+  }
+  draftPaths.push(path);
+  const { body: html } = await get(path);
+  if (!/noindex/.test(meta(html, "robots") ?? "")) fail(path, "draft post isn't noindex");
+  if (inSitemap) fail(path, "draft post is in the sitemap");
+  if (llms.includes(path)) fail(path, "draft post is in llms.txt");
+  checkPlaceholders(path, html);
 }
 // Drafts are linked from no crawled page — hub, footer, related links, other pages.
 for (const path of draftPaths) {
@@ -446,6 +556,72 @@ for (const path of draftPaths) {
   if (!section) fail("/notebooklm-alternative", 'no "Built for Indian college exams" section');
   for (const what of pricingProblems(textOf(section))) fail("/notebooklm-alternative", `exam section contains ${what}`);
   if (section && !section.includes('href="/pricing"')) fail("/notebooklm-alternative", "exam section doesn't link to /pricing");
+}
+
+// The home page's links to its key pages, in the body rather than the footer.
+{
+  const anchors = [...mainHtml(homeHtml).matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/gi)].map(([tag]) => ({ href: attr(tag, "href"), label: textOf(tag) }));
+  for (const [label, path] of HOME_LINKS) {
+    const linked = anchors.some((a) => a.href === path && a.label === label);
+    if (sitemapUrls.includes(SITE + path)) {
+      if (!linked) fail("/", `no "${label}" link to ${path} in the page body`);
+      const { status } = await get(path);
+      if (status !== 200) fail("/", `"${label}" links to ${path}, which answers ${status}`);
+    } else if (anchors.some((a) => a.href === path)) {
+      fail("/", `links to ${path}, which isn't an indexable page`);
+    } else warn("/", `"${label}" isn't shown: ${path} isn't an indexable page`);
+  }
+}
+
+// /notebooklm-alternative: the current product name, and a title that hasn't moved.
+{
+  const { body: html } = await get("/notebooklm-alternative");
+  const expect = (what: string, got: string | null, want: string) => {
+    if (got !== want) fail("/notebooklm-alternative", `${what} is "${got}", expected "${want}"`);
+  };
+  expect("title", titleOf(html), `NotebookLM Alternative for Students${TITLE_SUFFIX}`);
+  expect("H1", h1Of(html), "NotebookLM (now Gemini Notebook) alternative for college students");
+  expect(
+    "description",
+    meta(html, "description"),
+    "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: quizzes, timed practice exams, file types and price in rupees.",
+  );
+  if (!/<th\b[^>]*>NotebookLM \(Gemini Notebook\)<\/th>/.test(html)) fail("/notebooklm-alternative", 'no "NotebookLM (Gemini Notebook)" column in the table');
+}
+
+if (!jsonLdBlocks((await get("/features")).body).some((block) => block.includes('"BreadcrumbList"'))) fail("/features", "no BreadcrumbList JSON-LD");
+
+// What can be uploaded: one set of facts (SITE.uploads), the same everywhere.
+{
+  const { supported, inProgress, maxFileMB } = CONFIG.uploads;
+  const and = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+  const uploads = `${and(supported.map((type) => type.name))} files up to ${maxFileMB} MB each`;
+  const progress = `${and([...inProgress])} support is in progress`;
+  for (const path of ["/", "/faq", "/llms.txt", "/features", "/socrate-vs-knowt", "/notebooklm-alternative"]) {
+    const { body } = await get(path);
+    const text = path === "/llms.txt" ? body : visibleText(body);
+    for (const phrase of [uploads, progress]) if (!text.includes(phrase)) fail(path, `doesn't say "${phrase}"`);
+  }
+  // That the answer is also on the page, word for word, is checked for every FAQ above.
+  const question = "How many PDFs or Word files can I upload on the Free plan?";
+  const opening = `There's no fixed limit on the number of files, and each one can be up to ${maxFileMB} MB. The Free plan includes `;
+  const faqs = jsonLdBlocks((await get("/faq")).body).flatMap((block) => nodes(JSON.parse(block))).filter((node) => typeOf(node).includes("Question"));
+  const answer = (faqs.find((node) => node.name === question)?.acceptedAnswer as { text?: string } | undefined)?.text;
+  if (!answer?.startsWith(opening)) fail("/faq", `no "${question}" in the FAQ markup, or its answer changed: "${answer}"`);
+}
+
+// lastmod is a content date (YYYY-MM-DD). A build time would carry a clock time.
+for (const { url, lastmod } of sitemapEntries) {
+  if (lastmod && !/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) fail(url, `sitemap lastmod ${lastmod} isn't a plain date`);
+}
+for (const page of LANDING_PAGES.filter((entry) => entry.index)) {
+  const lastmod = sitemapEntries.find((entry) => entry.url === `${SITE}/${page.slug}`)?.lastmod;
+  if (lastmod !== page.lastReviewed) fail(`/${page.slug}`, `sitemap lastmod ${lastmod} ≠ lastReviewed ${page.lastReviewed}`);
+}
+
+// This repo is public: nothing private may be tracked. .env.example holds names, not values.
+for (const file of execFileSync("git", ["ls-files", "-z"], { cwd: ROOT, encoding: "utf8" }).split("\0")) {
+  if (/chrome-prof|Cookies|Login Data|\.env/.test(file) && file !== ".env.example") fail(file, "is tracked in git; this repo is public");
 }
 
 // Internal links resolve, and every sitemap page is linked from another page.
@@ -465,6 +641,10 @@ for (const { from, to } of SEO_REDIRECTS) {
   const { status, location } = await get(from);
   if (status !== 308 || !location?.endsWith(to)) fail(from, `expected 308 → ${to}, got ${status} → ${location}`);
 }
+
+// Built pages outside the sitemap: nothing left in {braces} there either.
+for (const path of ["/login", "/checkout", "/reset-password", "/verify-email", BAD_PATHS[0]]) checkPlaceholders(path, (await get(path)).body);
+for (const token of unfilledPlaceholders(sitemapXml)) fail("/sitemap.xml", `unfilled placeholder ${token}`);
 
 // Real 404s, kept out of the index.
 for (const bad of BAD_PATHS) {
@@ -499,6 +679,9 @@ for (const bad of BAD_PATHS) {
   if (!lines[2]?.startsWith("> Socrate (socrate.in) is a study platform for college students")) fail("/llms.txt", "no one-sentence definition after the title");
   if (lines[4] !== LLMS_DISAMBIGUATION) fail("/llms.txt", "no disambiguation line after the definition");
   if (/\bnull\b|\bundefined\b|NaN|₹null|TODO/.test(body)) fail("/llms.txt", "placeholder text");
+  for (const claim of staleClaims(body)) fail("/llms.txt", `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
+  for (const token of unfilledPlaceholders(body)) fail("/llms.txt", `unfilled placeholder ${token}`);
+  checkCitationClaims("/llms.txt", body.split("\n"));
   for (const url of sitemapUrls) if (!body.includes(`(${url})`)) fail("/llms.txt", `doesn't list ${url}`);
 }
 
@@ -537,7 +720,10 @@ if (process.argv.includes("--pricing-baseline")) {
   for (const file of changed) {
     if (PROTECTED.some((re) => re.test(file)) && !approved(file)) fail(file, `pricing / plans / checkout file changed against ${baseRef}`);
   }
-  // site.config.ts may change, but not its plan keys.
+  // site.config.ts may change, but not its plan keys. The site description may
+  // too: /pricing repeats it in its JSON-LD, so the snapshot is read with the
+  // new sentence in place of the old one, and everything else must be equal.
+  let withDescription = (html: string) => html;
   if (changed.has("site.config.ts")) {
     const dir = mkdtempSync(join(tmpdir(), "seo-check-config-"));
     const before = join(dir, "before.ts");
@@ -547,6 +733,7 @@ if (process.argv.includes("--pricing-baseline")) {
     const old = (await import(pathToFileURL(before).href)).SITE;
     const now = (await import(pathToFileURL(join(ROOT, "site.config.ts")).href)).SITE;
     if (pick(old) !== pick(now)) fail("site.config.ts", `plan keys differ from ${baseRef}`);
+    withDescription = (html) => html.replaceAll(old.brandLine, now.brandLine);
   }
   // The rendered page equals the snapshot taken from the base branch.
   const snapshot = readFileSync(join(ROOT, "docs/pricing-snapshot-before.html"), "utf8");
@@ -560,7 +747,7 @@ if (process.argv.includes("--pricing-baseline")) {
   compare("<title>", titleOf(live), titleOf(snapshot));
   compare("meta description", meta(live, "description") ?? "", meta(snapshot, "description") ?? "");
   for (const key of ["og:title", "og:description", "og:site_name", "twitter:title"]) compare(key, meta(live, key) ?? "", meta(snapshot, key) ?? "");
-  compare("<main> (plan cards, prices, badges, buttons, Offer JSON-LD)", mainHtml(live), mainHtml(snapshot));
+  compare("<main> (plan cards, prices, badges, buttons, Offer JSON-LD)", mainHtml(live), withDescription(mainHtml(snapshot)));
   // Shared markup outside <main> (header, footer, the site-wide Organization node) may differ; report it.
   const outside = (html: string) => textOf(html.replace(mainHtml(html), ""));
   if (outside(live) !== outside(snapshot)) warn("/pricing", "shared header/footer text differs from the snapshot (expected: footer links, brand line)");
@@ -609,7 +796,7 @@ if (process.argv.includes("--lighthouse")) {
 for (const { path, ok } of results) console.log(`${ok ? "ok  " : "FAIL"} ${path}`);
 for (const page of CONTENT) console.log(`${page.status === "published" ? "pub " : "draft"} ${contentPath(page)}`);
 console.log(
-  `\n${sitemapUrls.length} sitemap URLs, ${CONTENT.length} content pages (${draftPaths.length} not indexable), ${linkedFrom.size} internal links checked, plus /robots.txt, /llms.txt, ${SEO_REDIRECTS.length} redirects and ${BAD_PATHS.length} 404s.`,
+  `\n${sitemapUrls.length} sitemap URLs, ${CONTENT.length} content pages and ${POSTS.length} posts (${draftPaths.length} not indexable), ${linkedFrom.size} internal links checked, plus /robots.txt, /llms.txt, ${SEO_REDIRECTS.length} redirects and ${BAD_PATHS.length} 404s.`,
 );
 if (warnings.length) console.log(`\nWarnings:\n  ${warnings.join("\n  ")}`);
 if (failures.length) {

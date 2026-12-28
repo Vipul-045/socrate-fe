@@ -8,10 +8,10 @@ const page: SeoPage = {
   label: "VTU semester exams",
   title: "VTU Semester Exam Revision, by Module",
   description:
-    "Revise for VTU semester exams module by module from your own notes: use your scheme's syllabus and model papers, cited answers, quizzes and a 7-day plan.",
+    "Revise for VTU semester exams module by module from your own notes: use your scheme's syllabus and model papers, clear explanations, quizzes and a 7-day plan.",
   h1: "Revise for VTU semester exams, module by module",
   intro:
-    "Socrate (socrate.in) helps you revise for VTU semester exams from your own notes: upload each module as a PDF, get explanations that cite the page, then practise with quizzes and flashcards. It fits the way VTU syllabi are written — course by course, module by module.",
+    "Socrate (socrate.in) helps you revise for VTU semester exams from your own notes: upload each module as a {upload type} file, get clear explanations, then practise with quizzes and flashcards. It fits the way VTU syllabi are written — course by course, module by module.",
   sections: [
     {
       heading: "How VTU semester exams are set",
@@ -41,8 +41,8 @@ const page: SeoPage = {
       ],
       days: [
         { label: "Day 1", text: "Upload the course syllabus and one PDF per module. Make notes for each module and compare them with the syllabus, so you can see anything your notes are missing." },
-        { label: "Day 2", text: "Modules 1 and 2: read the notes, ask Socrate about anything that didn't make sense in class, and check each answer on the page it cites. Finish with a short quiz on each module." },
-        { label: "Day 3", text: "Modules 3 and 4, the same way. Go back to the cited pages for every question you got wrong." },
+        { label: "Day 2", text: "Modules 1 and 2: read the notes, ask Socrate about anything that didn't make sense in class, and check each answer against your notes. Finish with a short quiz on each module." },
+        { label: "Day 3", text: "Modules 3 and 4, the same way. Go back to your notes for every question you got wrong." },
         { label: "Day 4", text: "Module 5, then free-response questions across all five modules. Writing an answer in your own words is closer to a semester exam than picking from options." },
         { label: "Day 5", text: "Make flashcard decks for definitions, formulas and the processes you need to describe in every module, and review them in short sessions." },
         { label: "Day 6", text: "Work through a VTU model question paper for your scheme with your notes closed, then take a timed practice exam in Socrate built from the modules you're weakest on." },
@@ -52,22 +52,22 @@ const page: SeoPage = {
     {
       heading: "Make the model papers work for you",
       body: [
-        "VTU's model question papers show how questions are phrased for your scheme. Upload a model paper alongside your module notes and, for each question, ask Socrate which part of your notes answers it — the citation tells you which pages to practise from. If a question needs something your notes don't cover, that's a gap to fill now, not in the exam hall.",
+        "VTU's model question papers show how questions are phrased for your scheme. Upload a model paper alongside your module notes and, for each question, ask Socrate to answer it from your notes. If it says your document doesn't cover it, that's a gap to fill now, not in the exam hall.",
         "TODO(founder): if the current scheme's SEE paper pattern (for example, questions grouped by module with a choice) is confirmed in a VTU circular, describe it here with a link; otherwise leave it out.",
       ],
     },
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works from the PDFs you upload; it doesn't come with VTU syllabi, notes, previous papers or answer keys, and it isn't affiliated with VTU. Uploads are PDF today, with DOCX, PPTX and EPUB support in progress. TODO(founder): confirm whether scanned handwritten notes in a PDF work well in Socrate before recommending them.",
+        "Socrate works from the files you upload; it doesn't come with VTU syllabi, notes, previous papers or answer keys, and it isn't affiliated with VTU. You can upload {uploads}; {uploads in progress}. {page references}. TODO(founder): confirm whether scanned handwritten notes in a PDF work well in Socrate before recommending them.",
       ],
     },
   ],
   faqs: [
-    { q: "Does Socrate have VTU notes or previous question papers?", a: "No. Socrate works from the PDFs you upload. VTU publishes model question papers on its website; upload them with your module notes and practise from both." },
+    { q: "Does Socrate have VTU notes or previous question papers?", a: "No. Socrate works from the files you upload. VTU publishes model question papers on its website; upload them with your module notes and practise from both." },
     { q: "Can I revise one module at a time?", a: "Yes. Upload each module as its own PDF and make quizzes, flashcards and notes from it separately, so you can see which modules are solid." },
     { q: "Which VTU scheme does this apply to?", a: "The method works for any scheme. Check which scheme your batch follows and download that scheme's syllabus from VTU's website, since rules and syllabi differ between schemes." },
-    { q: "Can I practise writing long answers?", a: "Yes. Choose free-response questions, which ask you to write the answer in your own words, and check it against the cited section of your notes." },
+    { q: "Can I practise writing long answers?", a: "Yes. Choose free-response questions, which ask you to write the answer in your own words, and check it against your notes." },
     { q: "Is Socrate affiliated with VTU?", a: "No. Socrate is an independent study platform. For syllabi, schemes and exam rules, use VTU's own website and circulars." },
   ],
   sources: [

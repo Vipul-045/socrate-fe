@@ -5,6 +5,8 @@
  */
 
 import { SITE } from "@/site.config";
+import { hasTodo } from "@/lib/todo";
+import { PAGE_REFERENCES, UPLOAD_TAGS, UPLOAD_TYPE, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
 import {
   allowanceSentence,
   freePlan,
@@ -44,14 +46,13 @@ export const FREE_TIER_NOTE = freeTierNote(
 export const STATS = [
   { value: "10K+", label: "PDFs analyzed" },
   { value: "500K+", label: "Notes generated" },
-  { value: "3", label: "Free PDFs a month" },
 ] as const;
 
 /** The home page's one H1: the brand and its descriptor. */
 export const HERO_HEADLINE = "Socrate: the study platform for college students";
 /** The one sentence under the headline. The quotable definition lives in the footer. */
 export const HERO_SUBHEAD =
-  "Upload your notes or textbook PDFs. Get answers that cite the page, then practise with quizzes and flashcards and revise from notes you can export.";
+  "Upload your notes or textbook PDFs. Get clear explanations, then practise with quizzes and flashcards and revise from notes you can export.";
 /** Under the hero's buttons. The free plan's limits are on /pricing. */
 export const HERO_NOTE = "Free to start · No card required";
 
@@ -75,13 +76,13 @@ export const STUDY_PILLARS = [
 export const SHOWCASE = {
   understand: {
     eyebrow: "01 — Understand",
-    title: "Ask anything. Get answers that point to the page.",
-    body: "Chat with your document in plain language. Socrate explains difficult passages step by step and cites the exact section it drew from, so you can always check the source.",
+    title: "Ask anything. Get a clear explanation.",
+    body: "Ask about your document in plain language, and Socrate explains difficult passages step by step. If your document doesn't cover it, Socrate says so and labels any general explanation it adds.",
   },
   practice: {
     eyebrow: "02 — Practice",
     title: "Quiz yourself before the exam does.",
-    body: "Socrate turns your material into questions drawn from what you uploaded. Answering them is how knowledge sticks, and every wrong answer shows you exactly where to look next.",
+    body: "Socrate turns your material into questions drawn from what you uploaded. Answering them is how knowledge sticks, and every wrong answer comes with an explanation of the right one.",
   },
   revise: {
     eyebrow: "03 — Revise",
@@ -96,13 +97,13 @@ export const JOURNEY = [
     lead: "Bring your study material",
     description:
       "Drop in textbooks, lecture slides, papers, or your own notes. Socrate reads every page.",
-    tags: ["PDFs"],
+    tags: UPLOAD_TAGS,
   },
   {
     title: "Understand",
     lead: "Ask questions, search PDFs and get explanations",
     description:
-      "Plain-language answers that cite the page they came from, so you can always check the source.",
+      "Plain-language explanations of your own material, step by step.",
     tags: ["AI Chat", "Search"],
   },
   {
@@ -122,7 +123,7 @@ export const JOURNEY = [
 ] as const;
 
 export const TOOLS = [
-  "PDFs",
+  ...UPLOAD_TAGS,
   "AI Chat",
   "Notes",
   "Search",
@@ -140,7 +141,7 @@ export const AUDIENCES = [
   {
     title: "Researchers",
     description:
-      "Get through dense papers faster. Ask about methods and findings, and get answers tied back to the exact section.",
+      "Get through dense papers faster. Ask about methods and findings, and get them explained in plain language.",
   },
   {
     title: "Lifelong learners",
@@ -170,8 +171,9 @@ export const FEATURES: readonly Feature[] = [
     summary:
       "Bring textbooks, lecture slides, papers or your own notes. Socrate reads every page.",
     body: [
-      "Everything in Socrate starts with your own material. Drag in a PDF — a textbook chapter, exported lecture slides, a research paper, a past paper or notes you've typed up — and Socrate reads every page and keeps track of where each passage sits.",
-      "That page-by-page map is what makes the rest of the platform trustworthy: every explanation, quiz question and note can point back to the exact place it came from. PDF is supported today; DOCX, PPTX and EPUB support is in progress.",
+      "Everything in Socrate starts with your own material. Drag in a file — a textbook chapter, exported lecture slides, a research paper, a past paper or notes you've typed up — and Socrate reads every page.",
+      "The rest of the platform works from that file: explanations, quiz questions, flashcards and notes all start from your own material.",
+      `You can upload ${UPLOADS}. ${UPLOADS_IN_PROGRESS}.`,
     ],
     howTo:
       "Upload one file per topic, chapter or lecture so each study session stays focused, and generate quizzes, flashcards and practice exams from each one. The free plan needs no card; see the pricing page for what each plan includes.",
@@ -181,22 +183,22 @@ export const FEATURES: readonly Feature[] = [
       "Lecture slides exported to PDF",
       "Textbook chapters and course readers",
       "Research papers and reports",
-      "Your own notes, saved as a PDF",
+      `Your own notes, as a ${UPLOAD_TYPE} file`,
     ],
   },
   {
     id: "explanations",
-    title: "AI explanations that cite the source page",
+    title: "AI explanations in plain language",
     summary:
-      "Ask in plain language and get answers that point to the exact page they came from.",
+      "Ask in plain language and get difficult passages explained step by step.",
     body: [
-      "Ask about your document the way you'd ask a tutor: why does this step follow from the last one, what does this paragraph mean in simpler words, how are these two terms different? Socrate answers from the material you uploaded, explains difficult passages step by step, and cites the page and section it drew from.",
-      "If your document doesn't contain the answer, Socrate says so rather than guessing. That's the difference between studying with AI and studying with a chatbot that sounds confident.",
+      "Ask about your document the way you'd ask a tutor: why does this step follow from the last one, what does this paragraph mean in simpler words, how are these two terms different? Socrate answers from the material you uploaded and explains difficult passages step by step.",
+      "If your document doesn't cover it, Socrate says so and labels any general explanation it adds. That way you can tell what comes from your course material and what doesn't.",
     ],
     howTo:
-      "Read a section, then ask about whatever didn't land. Open the cited page to check the answer against the original, and keep asking follow-up questions until you could explain the idea in your own words.",
+      "Read a section, then ask about whatever didn't land. Check the answer against the original passage, and keep asking follow-up questions until you could explain the idea in your own words.",
     problem:
-      "General-purpose AI can be fluent and wrong, and a wrong definition you memorise costs marks in the exam. Page citations make every answer checkable in seconds.",
+      "General-purpose AI can be fluent and wrong, and a wrong definition you memorise costs marks in the exam. Socrate starts from your own course material, and labels anything general it adds.",
     useCases: [
       "Untangling a dense textbook paragraph",
       "Filling the gaps when lecture slides skip steps",
@@ -209,13 +211,13 @@ export const FEATURES: readonly Feature[] = [
     summary:
       "Find what you need by meaning, not just exact words, across long documents.",
     body: [
-      "Smart search looks through your documents by meaning. A search for “how cells make energy” can surface the section on cellular respiration even if those exact words never appear on the page.",
+      "Smart search looks through your documents by meaning. A search for “how cells make energy” can find what your textbook says about cellular respiration even if those exact words never appear in it.",
       "It makes long PDFs far easier to study from: a 300-page textbook becomes something you can query, not just scroll.",
     ],
     howTo:
-      "Use search when you know a topic is in there somewhere but not where — before an open-book test, while writing an essay, or when a quiz question sends you back to the material.",
+      "Use search when you know a topic is in there somewhere but not how it was worded — before an open-book test, while writing an essay, or when a quiz question sends you back to the material.",
     problem:
-      "Ctrl+F only finds exact words. When you can't remember the term the author used, searching by meaning still gets you to the right page.",
+      "Ctrl+F only finds exact words. When you can't remember the term the author used, searching by meaning still finds it.",
     useCases: [
       "Finding a definition in a long textbook",
       "Locating evidence for an essay or assignment",
@@ -229,10 +231,10 @@ export const FEATURES: readonly Feature[] = [
       "Generate quizzes and exam-style questions from your own material.",
     body: [
       "Socrate's AI quiz generator turns what you uploaded into questions — quick multiple-choice checks after a lecture, or exam-style practice when a test is coming up.",
-      "Every question is drawn from your document, so you're tested on your course rather than on whatever a generic question bank happens to cover. When you get one wrong, Socrate shows you where in the material to look next.",
+      "Questions are written from your document, so you're tested on your course rather than on whatever a generic question bank happens to cover. When you get one wrong, Socrate explains the right answer.",
     ],
     howTo:
-      "Quiz yourself after each study session, not only the week before the exam. Answer from memory first, then review the questions you missed and go back to the pages they point to.",
+      "Quiz yourself after each study session, not only the week before the exam. Answer from memory first, then review the questions you missed and go back to those topics in your material.",
     problem:
       "Re-reading feels productive but mostly builds familiarity. Answering questions makes you retrieve the material, which is what makes it stick — and it shows you what you don't know while there's still time to fix it.",
     useCases: [
@@ -265,7 +267,7 @@ export const FEATURES: readonly Feature[] = [
     summary:
       "Structured study notes in one click, downloadable as a formatted PDF.",
     body: [
-      "Generate structured notes from any document in one click: key concepts, definitions and summaries laid out as a clean outline.",
+      `Generate structured notes from any document in one click: key concepts, definitions and summaries laid out as a clean outline. ${PAGE_REFERENCES}.`,
       "Download your AI notes as a formatted PDF to review offline, print before the exam, or share with a study group. Markdown and DOCX export are on the way.",
     ],
     howTo:
@@ -297,7 +299,8 @@ export function paidPlansPhrase(plans: SitePlan[]): string {
 /**
  * The full FAQ, as shown on /faq and marked up there as FAQPage. Answers
  * that state a price or a limit are built from the plans the page read
- * (lib/plans.ts), so they can't drift from /pricing.
+ * (lib/plans.ts), so they can't drift from /pricing. A question whose
+ * answer is still a TODO(founder) is left out of both until it's filled in.
  */
 export function getFaqs(plans: SitePlan[]): FaqItem[] {
   const free = freePlan(plans);
@@ -306,12 +309,12 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
   return [
     {
       q: "What file types are supported?",
-      a: `Currently we support ${SITE.supportedUploads.now.join(", ")} files of any size. Support for ${SITE.supportedUploads.inProgress.join(", ")} is in progress.`,
+      a: `Currently we support ${UPLOADS}. ${UPLOADS_IN_PROGRESS}. ${PAGE_REFERENCES}.`,
       featured: true,
     },
     {
       q: "How accurate is the AI?",
-      a: "Socrate answers only from the document you uploaded and cites the section it drew from, so you can check any claim against the source rather than taking it on trust.",
+      a: "Socrate answers from the document you uploaded. If your document doesn't cover it, Socrate says so and labels any general explanation it adds. AI can still make mistakes, so check anything you'll be examined on against your own material.",
       featured: true,
     },
     {
@@ -329,6 +332,14 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
             q: "What does the Free plan include?",
             a: `Free includes ${allowanceSentence(free)}, with no card required.${paid ? ` ${paid} raise those limits.` : ""}`,
             featured: true,
+          },
+        ]
+      : []),
+    ...(free
+      ? [
+          {
+            q: `How many ${UPLOAD_TAGS.join(" or ")} can I upload on the Free plan?`,
+            a: `There's no fixed limit on the number of files, and each one can be up to ${SITE.uploads.maxFileMB} MB. The Free plan includes ${allowanceSentence(free)}.`,
           },
         ]
       : []),
@@ -360,7 +371,7 @@ export function getFaqs(plans: SitePlan[]): FaqItem[] {
       q: "Do you offer student discounts?",
       a: STUDENT_DISCOUNT_ANSWER,
     },
-  ];
+  ].filter((faq) => !hasTodo(faq.a));
 }
 
 /**
@@ -390,6 +401,9 @@ export function getPricingFaqs(plans: SitePlan[]): FaqItem[] {
     { q: "How do I use a coupon code?", a: COUPON_ANSWER },
   ];
 }
+
+/** ISO dates the policies were last updated: shown on the page, and their sitemap lastmod. */
+export const LEGAL_UPDATED = { privacy: "2026-12-29", terms: "2026-11-29" } as const;
 
 /** Word for word wherever the site talks about privacy (FAQ, /about, llms.txt). */
 export const PRIVACY_CLAIM =

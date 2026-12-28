@@ -9,13 +9,13 @@ import {
   PageHeader,
   Section,
 } from "@/components/site/primitives";
-import { POSTS, formatPostDate } from "@/lib/blog";
+import { formatPostDate, latestPosts } from "@/lib/blog";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
   title: "Blog",
   description:
-    "Essays from the Socrate team on study methods, memory and exam revision, and on building an AI tutor that answers from your notes and cites the page.",
+    "Essays from the Socrate team on study methods, memory and exam revision: why re-reading doesn't work, and how to study with questions instead.",
   path: "/blog",
 });
 
@@ -27,12 +27,12 @@ export default function BlogPage() {
           <PageHeader
             eyebrow="Writing"
             title="Notes on learning well"
-            lede="Essays from the Socrate team on study methods, memory and exam revision, and on building an AI tutor that answers from your notes and cites the page."
+            lede="Essays from the Socrate team on study methods, memory and exam revision: why re-reading doesn't work, and how to study with questions instead."
           />
 
           {/* First screen, so the list carries on the header's entrance. */}
           <ul className="border-t border-line-strong">
-            {POSTS.map((post, i) => (
+            {latestPosts().map((post, i) => (
               <li
                 key={post.slug}
                 style={{ "--rise-delay": `${200 + Math.min(i, 4) * 60}ms` } as CSSProperties}

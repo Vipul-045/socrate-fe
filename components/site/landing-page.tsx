@@ -12,6 +12,7 @@ import type { Comparison, Section as ContentSection, Step } from "@/lib/landing-
 import { FREE_ALLOWANCE, PLAN_PRICES } from "@/lib/landing-pages";
 import { allowanceSentence, freePlan, freeTierNote, type SitePlan } from "@/lib/plans";
 import { landingJsonLd } from "@/lib/seo";
+import { PAGE_REFERENCES, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
 import { SITE } from "@/site.config";
 
 /**
@@ -69,11 +70,11 @@ function formatDate(iso: string) {
   });
 }
 
-/** Facts every page shares, from site.config.ts and the plans. */
+/** Facts every page shares, from lib/uploads.ts and the plans. */
 function sharedFacts(plans: SitePlan[]) {
   const free = freePlan(plans);
   const paid = paidPlansPhrase(plans);
-  const uploads = `Socrate supports ${SITE.supportedUploads.now.join(", ")} uploads today; ${SITE.supportedUploads.inProgress.join(", ")} support is in progress.`;
+  const uploads = `Socrate supports ${UPLOADS}; ${UPLOADS_IN_PROGRESS}. ${PAGE_REFERENCES}.`;
   const freeLine = free ? `The Free plan includes ${allowanceSentence(free)}, with no card required.` : null;
   const paidLine = paid ? `${paid} raise those limits. Prices include taxes, and plans don't renew automatically.` : null;
   const faq: FaqItem | null = free
@@ -100,6 +101,7 @@ function ComparisonTable({ comparison, cells }: { comparison: Comparison; cells:
   const sources = comparison.rows
     .map((row) => row.source)
     .filter((source, i, all) => all.findIndex((s) => s.url === source.url) === i);
+  const columnLabel = comparison.columnLabel ?? comparison.competitor;
   const socrateCell = (value: string) =>
     value === FREE_ALLOWANCE ? cells.free : value === PLAN_PRICES ? cells.prices : value;
 
@@ -111,7 +113,7 @@ function ComparisonTable({ comparison, cells }: { comparison: Comparison; cells:
           <tr className="border-b border-line-strong">
             <th scope="col" className="py-3 pr-4 font-medium text-ink-muted">&nbsp;</th>
             <th scope="col" className="py-3 pr-4 font-medium text-ink">Socrate</th>
-            <th scope="col" className="py-3 font-medium text-ink">{comparison.competitor}</th>
+            <th scope="col" className="py-3 font-medium text-ink">{columnLabel}</th>
           </tr>
         </thead>
         <tbody className="max-md:block">
@@ -125,7 +127,7 @@ function ComparisonTable({ comparison, cells }: { comparison: Comparison; cells:
                 {socrateCell(row.socrate)}
               </td>
               <td className="py-3 text-ink-soft max-md:block max-md:pb-0 max-md:pt-1">
-                <span className="font-medium text-ink md:hidden">{comparison.competitor}: </span>
+                <span className="font-medium text-ink md:hidden">{columnLabel}: </span>
                 {row.them}{" "}
                 <a
                   href={row.source.url}

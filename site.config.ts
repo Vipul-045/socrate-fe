@@ -43,7 +43,7 @@ export const SITE = {
 
   /** What Socrate is. Used word for word wherever the brand is introduced. */
   brandLine:
-    "Socrate (socrate.in) is a study platform for college students: upload your PDFs and notes, get explanations that cite the page, then practise with quizzes and flashcards and revise from exportable notes.",
+    "Socrate (socrate.in) is a study platform for college students: upload your PDFs and notes, get clear explanations, then practise with quizzes and flashcards and revise from exportable notes.",
   /**
    * The brand with its descriptor, word for word wherever a descriptor is
    * needed (the home page title, directory listings). Search engines rewrite
@@ -172,7 +172,28 @@ export const SITE = {
     "Prices shown in INR.",
   ],
 
-  supportedUploads: { now: ["PDF"], inProgress: ["DOCX", "PPTX", "EPUB"] },
+  /**
+   * What can be uploaded to the app. lib/uploads.ts turns this into the
+   * wording every page, the FAQ and llms.txt use; type it nowhere else.
+   * `pageReferences`: notes made from it can say which page a point is on; Word
+   * files have no fixed pages. There is no limit on the number of files.
+   */
+  uploads: {
+    supported: [
+      { name: "PDF", pageReferences: true },
+      { name: "Word", pageReferences: false },
+    ],
+    inProgress: ["PowerPoint", "EPUB"],
+    maxFileMB: 100,
+  },
+
+  /**
+   * Whether the app's chat answers cite the page they came from. While this is
+   * false, scripts/seo-check.mts fails if a published page or llms.txt says
+   * they do (lib/citation-claims.ts). Set it to true only once the live app
+   * does it for every user; then the copy may say so again.
+   */
+  chatCitesPages: false as boolean,
 
   /**
    * Socrate is often confused with similarly named products. Off until the
@@ -181,9 +202,6 @@ export const SITE = {
   showDisambiguation: false,
   disambiguation:
     "Socrate (socrate.in) is not affiliated with Socranotes, Socrati, socra.in, usesocrate.com or SocraStudy.",
-
-  /** Shown on the study-tool and exam pages, and their sitemap lastmod. */
-  lastReviewed: "2026-12-02",
 } as const;
 
 /** Social profile URLs that are actually set. Empty today. */

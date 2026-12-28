@@ -1,5 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import type { Crumb } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -201,5 +203,38 @@ export function TextLink({
       )}
       {...props}
     />
+  );
+}
+
+/* ------------------------------------------------------------------ *
+ * ArrowLinks — standalone text links with the small arrow, one per line.
+ * Each is 44px tall, so they're easy to tap on a phone. Renders nothing
+ * when there are no links to show.
+ * ------------------------------------------------------------------ */
+export function ArrowLinks({
+  links,
+  className,
+}: {
+  links: readonly { label: string; href: string }[];
+  className?: string;
+}) {
+  if (links.length === 0) return null;
+  return (
+    <ul className={cn("flex flex-col items-start", className)}>
+      {links.map((link) => (
+        <li key={link.href}>
+          <Link
+            href={link.href}
+            className="group inline-flex min-h-11 items-center gap-2 rounded-sm text-small font-medium text-[#3f3b34] transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
+          >
+            {link.label}
+            <ArrowRight
+              className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 ease-calm group-hover:translate-x-1"
+              aria-hidden
+            />
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

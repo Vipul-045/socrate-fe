@@ -1,6 +1,6 @@
 # Exam and comparison page backlog
 
-The next pages to write, two a week, ranked by fit: how directly Socrate's real features (PDF upload, page-cited answers, quizzes, flashcards, timed practice exams, exportable notes) serve the search, and how much genuinely different substance the page can carry.
+The next pages to write, two a week, ranked by fit: how directly Socrate's real features (PDF and Word upload, step-by-step explanations, quizzes, flashcards, timed practice exams, exportable notes) serve the search, and how much genuinely different substance the page can carry.
 
 **These are ideas, not facts.** Target queries are guesses to check in Search Console / keyword tools; every exam fact must come from the source listed (or a better one) and be dated in `sources`. Create each with the `new-seo-page` skill: it starts as `status: "draft"` and only a person publishes it.
 

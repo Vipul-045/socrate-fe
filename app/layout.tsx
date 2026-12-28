@@ -9,7 +9,7 @@ import { UserProvider } from "@/components/provider/authoprovider";
 import { MotionProvider } from "@/components/motion/motion-provider";
 import { JsonLd } from "@/components/site/json-ld";
 import {
-  LEGACY_DEFAULT_DESCRIPTION,
+  DEFAULT_DESCRIPTION,
   LEGACY_DEFAULT_TITLE,
   LEGACY_TITLE_TEMPLATE,
   LOCALE,
@@ -44,21 +44,21 @@ const GA_MEASUREMENT_IDS = (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "")
 // (lib/seo.ts → pageMetadata), never here — every route would inherit them.
 // Every public page sets its own title, site name and Open Graph block, so
 // these defaults reach only routes that set none — /checkout, which is out
-// of scope for the brand-suffix change and keeps the values it had.
+// of scope for the brand-suffix change and keeps the title it had.
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: LEGACY_DEFAULT_TITLE,
     template: LEGACY_TITLE_TEMPLATE,
   },
-  description: LEGACY_DEFAULT_DESCRIPTION,
+  description: DEFAULT_DESCRIPTION,
   applicationName: SITE_NAME,
   openGraph: {
     type: "website",
     siteName: SITE_NAME,
     locale: LOCALE,
     title: LEGACY_DEFAULT_TITLE,
-    description: LEGACY_DEFAULT_DESCRIPTION,
+    description: DEFAULT_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",

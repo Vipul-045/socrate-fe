@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from "@/lib/content";
 import { LegalPage, type LegalSection } from "@/components/site/legal-page";
 import { pageMetadata } from "@/lib/seo";
 
@@ -18,7 +19,7 @@ const sections: LegalSection[] = [
       },
       {
         label: "Uploaded documents:",
-        text: "PDFs you upload are stored securely and used solely to power your AI study sessions. You can delete them at any time from your dashboard.",
+        text: "Files you upload are stored securely and used solely to power your AI study sessions. You can delete them at any time from your dashboard.",
       },
       {
         label: "Usage data:",
@@ -26,7 +27,7 @@ const sections: LegalSection[] = [
       },
       {
         label: "Payment data:",
-        text: "Payments are processed by Stripe. We do not store your card number or full payment details. We receive only a confirmation of payment status and your subscription tier.",
+        text: "Payments are processed by Razorpay. We do not store your card number or full payment details. We receive only a confirmation of payment status and your subscription tier.",
       },
     ],
   },
@@ -52,7 +53,7 @@ const sections: LegalSection[] = [
     items: [
       {
         label: "We don't sell your data.",
-        text: "Full stop. We share data only with sub-processors needed to run the service (e.g. OpenAI for AI responses, Stripe for payments, Cloudflare for storage).",
+        text: "Full stop. We share data only with sub-processors needed to run the service (e.g. OpenAI for AI responses, Razorpay for payments, Cloudflare for storage).",
       },
       {
         label: "Legal requirements:",
@@ -105,7 +106,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="March 28, 2026"
+      updated={LEGAL_UPDATED.privacy}
       intro="This policy explains what data Socrate collects, why we collect it, and how we use it. We've written it in plain English — no legal walls."
       sections={sections}
     />

@@ -1,10 +1,12 @@
 import {
+  ArrowLinks,
   Container,
   MonoLabel,
   Section,
 } from "@/components/site/primitives";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/reveal";
 import { AUDIENCES } from "@/lib/content";
+import { homeLinks } from "@/lib/home-links";
 
 export function WhoItsFor() {
   return (
@@ -34,6 +36,9 @@ export function WhoItsFor() {
               <p className="text-body leading-[1.7] text-pretty text-ink-soft">
                 {audience.description}
               </p>
+              {audience.title === "Students" ? (
+                <ArrowLinks links={homeLinks("students")} className="mt-2" />
+              ) : null}
             </RevealItem>
           ))}
         </RevealGroup>

@@ -16,7 +16,7 @@ import {
   seoPages,
   validateSeoPages,
 } from "@/lib/seo-pages";
-import { SITE } from "@/site.config";
+import { withUploadFacts } from "@/lib/uploads";
 
 /* The study-tool and comparison pages: /pdf-to-quiz, /socrate-vs-knowt, …
    from lib/landing-pages.ts, and the comparison pages from content/pages
@@ -53,8 +53,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       image: imageFor(seo.slug, seo.h1),
     });
   }
-  const page = getLandingPage(slug);
-  if (!page) return {};
+  const content = getLandingPage(slug);
+  if (!content) return {};
+  const page = withUploadFacts(content);
   return pageMetadata({
     title: page.title,
     description: page.description,
@@ -102,7 +103,7 @@ const crumb =
       { label: "All Socrate features", href: "/features" },
       { label: "Plans and pricing", href: "/pricing" },
     ],
-    lastReviewed: SITE.lastReviewed,
+    lastReviewed: page.lastReviewed,
   };
 }
 
@@ -138,7 +139,7 @@ export default async function ToolPage({ params }: { params: Params }) {
 
   return (
     <SiteShell>
-      <LandingPage view={toView(page)} plans={plans} />
+      <LandingPage view={toView(withUploadFacts(page))} plans={plans} />
     </SiteShell>
   );
 }
