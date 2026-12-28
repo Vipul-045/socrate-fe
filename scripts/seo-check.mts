@@ -28,7 +28,10 @@
  *  Text      "Loading plans"; placeholders (TODO, Lorem, undefined, null,
  *            NaN, ₹null); "Socrates" outside the disambiguation sentence;
  *            "official" on an exam or comparison page; "TODO(founder)" anywhere
- *            in the HTML, drafts included.
+ *            in the HTML, drafts included; an upload claim that is no longer
+ *            true ("PDF only", "DOCX in progress", "any size", "3 PDFs":
+ *            lib/stale-claims.ts) in the text, markup or metadata, or in
+ *            llms.txt; an unfilled content {token}.
  *  Content   (content/pages) drafts: noindex, out of the sitemap and
  *            llms.txt, linked from no crawled page; published pages:
  *            indexable, in the sitemap with lastmod = lastReviewed; no rupee
@@ -42,6 +45,9 @@
  *            title, H1, description and column label; breadcrumbs on
  *            /features; sitemap lastmod is a content date, never a build time;
  *            no tracked browser profile, cookie jar, saved logins or .env.
+ *  Uploads   /faq answers how many files the Free plan takes, on the page and
+ *            in its markup; /faq, llms.txt, the home page and both comparison
+ *            pages state the types, size and formats in progress from SITE.uploads.
  *  Crawl     /robots.txt groups, /llms.txt (first line, definition,
  *            disambiguation, every sitemap URL), unknown URLs → 404.
  *
@@ -66,6 +72,9 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { staleClaims } from "../lib/stale-claims.ts";
+import { SITE as CONFIG } from "../site.config.ts";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = (process.env.SEO_BASE_URL ?? "http://localhost:3020").replace(/\/$/, "");
@@ -377,6 +386,11 @@ async function checkPage(path: string, sitemapUrl: string, seen: Seen) {
     const i = placeholder.index ?? 0;
     fail(path, `placeholder "${placeholder[0]}" in visible text: …${text.slice(Math.max(0, i - 40), i + 40)}…`);
   }
+  const token = text.match(/\{[a-z][a-z ]*\}/);
+  if (token) fail(path, `unfilled content token ${token[0]}`);
+  for (const claim of staleClaims([text, ...jsonLdBlocks(html), title, description, meta(html, "og:image:alt")].join("\n"))) {
+    fail(path, `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
+  }
   if (/\bSocrates\b/.test(text.replaceAll(DISAMBIGUATION, "").replaceAll(LLMS_DISAMBIGUATION, ""))) {
     fail(path, '"Socrates" in visible text outside the disambiguation sentence');
   }
@@ -513,6 +527,25 @@ for (const path of draftPaths) {
 
 if (!jsonLdBlocks((await get("/features")).body).some((block) => block.includes('"BreadcrumbList"'))) fail("/features", "no BreadcrumbList JSON-LD");
 
+// What can be uploaded: one set of facts (SITE.uploads), the same everywhere.
+{
+  const { supported, inProgress, maxFileMB } = CONFIG.uploads;
+  const and = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
+  const uploads = `${and(supported.map((type) => type.name))} files up to ${maxFileMB} MB each`;
+  const progress = `${and([...inProgress])} support is in progress`;
+  for (const path of ["/", "/faq", "/llms.txt", "/features", "/socrate-vs-knowt", "/notebooklm-alternative"]) {
+    const { body } = await get(path);
+    const text = path === "/llms.txt" ? body : visibleText(body);
+    for (const phrase of [uploads, progress]) if (!text.includes(phrase)) fail(path, `doesn't say "${phrase}"`);
+  }
+  // That the answer is also on the page, word for word, is checked for every FAQ above.
+  const question = "How many PDFs or Word files can I upload on the Free plan?";
+  const opening = `There's no fixed limit on the number of files, and each one can be up to ${maxFileMB} MB. The Free plan includes `;
+  const faqs = jsonLdBlocks((await get("/faq")).body).flatMap((block) => nodes(JSON.parse(block))).filter((node) => typeOf(node).includes("Question"));
+  const answer = (faqs.find((node) => node.name === question)?.acceptedAnswer as { text?: string } | undefined)?.text;
+  if (!answer?.startsWith(opening)) fail("/faq", `no "${question}" in the FAQ markup, or its answer changed: "${answer}"`);
+}
+
 // lastmod is a content date (YYYY-MM-DD). A build time would carry a clock time.
 for (const { url, lastmod } of sitemapEntries) {
   if (lastmod && !/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) fail(url, `sitemap lastmod ${lastmod} isn't a plain date`);
@@ -578,6 +611,7 @@ for (const bad of BAD_PATHS) {
   if (!lines[2]?.startsWith("> Socrate (socrate.in) is a study platform for college students")) fail("/llms.txt", "no one-sentence definition after the title");
   if (lines[4] !== LLMS_DISAMBIGUATION) fail("/llms.txt", "no disambiguation line after the definition");
   if (/\bnull\b|\bundefined\b|NaN|₹null|TODO/.test(body)) fail("/llms.txt", "placeholder text");
+  for (const claim of staleClaims(body)) fail("/llms.txt", `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
   for (const url of sitemapUrls) if (!body.includes(`(${url})`)) fail("/llms.txt", `doesn't list ${url}`);
 }
 
