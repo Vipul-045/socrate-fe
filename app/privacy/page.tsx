@@ -27,7 +27,7 @@ const sections: LegalSection[] = [
       },
       {
         label: "Payment data:",
-        text: "Payments are processed by Stripe. We do not store your card number or full payment details. We receive only a confirmation of payment status and your subscription tier.",
+        text: "Payments are processed by Razorpay. We do not store your card number or full payment details. We receive only a confirmation of payment status and your subscription tier.",
       },
     ],
   },
@@ -53,7 +53,7 @@ const sections: LegalSection[] = [
     items: [
       {
         label: "We don't sell your data.",
-        text: "Full stop. We share data only with sub-processors needed to run the service (e.g. OpenAI for AI responses, Stripe for payments, Cloudflare for storage).",
+        text: "Full stop. We share data only with sub-processors needed to run the service (e.g. OpenAI for AI responses, Razorpay for payments, Cloudflare for storage).",
       },
       {
         label: "Legal requirements:",

@@ -403,7 +403,7 @@ export function getPricingFaqs(plans: SitePlan[]): FaqItem[] {
 }
 
 /** ISO dates the policies were last updated: shown on the page, and their sitemap lastmod. */
-export const LEGAL_UPDATED = { privacy: "2026-03-28", terms: "2026-11-29" } as const;
+export const LEGAL_UPDATED = { privacy: "2026-12-29", terms: "2026-11-29" } as const;
 
 /** Word for word wherever the site talks about privacy (FAQ, /about, llms.txt). */
 export const PRIVACY_CLAIM =
