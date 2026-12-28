@@ -28,6 +28,7 @@ export function LegalPage({
   sections,
 }: {
   title: string;
+  /** ISO date. */
   updated: string;
   intro: string;
   sections: LegalSection[];
@@ -37,7 +38,13 @@ export function LegalPage({
       <Section>
         <Container>
           <MonoLabel className="tracking-[0.16em] text-ink-soft">
-            Last updated: {updated}
+            Last updated:{" "}
+            {new Date(`${updated}T00:00:00Z`).toLocaleDateString("en-US", {
+              month: "long",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "UTC",
+            })}
           </MonoLabel>
           <h1 className="mt-[clamp(1.375rem,3vw,1.875rem)] text-page text-balance">
             {title}

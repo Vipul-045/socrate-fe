@@ -67,6 +67,8 @@ export type LandingPage = {
   related: string[];
   /** false: noindex, out of the sitemap. */
   index: boolean;
+  /** ISO date this page's content was last reviewed: shown on the page, and its sitemap lastmod. */
+  lastReviewed: string;
 };
 
 /**
@@ -134,6 +136,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-flashcards", "notes-from-pdf", "chat-with-pdf"],
     index: true,
+    lastReviewed: "2026-12-02",
   },
   {
     slug: "pdf-to-flashcards",
@@ -189,6 +192,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-quiz", "notes-from-pdf", "chat-with-pdf"],
     index: true,
+    lastReviewed: "2026-12-02",
   },
   {
     slug: "notes-from-pdf",
@@ -244,6 +248,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-flashcards", "pdf-to-quiz", "chat-with-pdf"],
     index: true,
+    lastReviewed: "2026-12-02",
   },
   {
     slug: "chat-with-pdf",
@@ -299,6 +304,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-quiz", "notes-from-pdf", "notebooklm-alternative"],
     index: true,
+    lastReviewed: "2026-12-02",
   },
   {
     slug: "socrate-vs-knowt",
@@ -414,6 +420,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["notebooklm-alternative", "pdf-to-flashcards", "pdf-to-quiz"],
     index: true,
+    lastReviewed: "2026-12-02",
   },
   {
     slug: "notebooklm-alternative",
@@ -541,6 +548,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["chat-with-pdf", "socrate-vs-knowt", "notes-from-pdf"],
     index: true,
+    lastReviewed: "2026-12-28",
   },
 ];
 

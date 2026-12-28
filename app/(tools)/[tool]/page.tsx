@@ -16,7 +16,6 @@ import {
   seoPages,
   validateSeoPages,
 } from "@/lib/seo-pages";
-import { SITE } from "@/site.config";
 
 /* The study-tool and comparison pages: /pdf-to-quiz, /socrate-vs-knowt, …
    from lib/landing-pages.ts, and the comparison pages from content/pages
@@ -102,7 +101,7 @@ const crumb =
       { label: "All Socrate features", href: "/features" },
       { label: "Plans and pricing", href: "/pricing" },
     ],
-    lastReviewed: SITE.lastReviewed,
+    lastReviewed: page.lastReviewed,
   };
 }
 

@@ -391,6 +391,9 @@ export function getPricingFaqs(plans: SitePlan[]): FaqItem[] {
   ];
 }
 
+/** ISO dates the policies were last updated: shown on the page, and their sitemap lastmod. */
+export const LEGAL_UPDATED = { privacy: "2026-03-28", terms: "2026-11-29" } as const;
+
 /** Word for word wherever the site talks about privacy (FAQ, /about, llms.txt). */
 export const PRIVACY_CLAIM =
   "Your documents are encrypted in transit and at rest, and are never used to train models. You can delete any file from your dashboard at any time.";

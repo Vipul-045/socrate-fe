@@ -3,14 +3,15 @@
  * from it, and scripts/seo-check.mts checks every URL it produces. A page
  * with `index: false` is noindex and stays out of both.
  *
- * `lastModified` is set only from real dates (a post's date, a content
- * file's lastReviewed) — never the build time.
+ * `lastModified` is set only from real dates (a post's date, a page's
+ * lastReviewed, a policy's "Last updated") — never the build time. Pages
+ * without one leave it out.
  */
 
 import { POSTS, latestPosts } from "@/lib/blog";
+import { LEGAL_UPDATED } from "@/lib/content";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { examHubIndexable, getExamHub, isPublished, publishedSeoPages, seoPagePath, seoPages } from "@/lib/seo-pages";
-import { SITE } from "@/site.config";
 
 export type RouteEntry = {
   path: string;
@@ -36,7 +37,7 @@ export function siteRoutes(): RouteEntry[] {
       summary: page.answer,
       group: page.kind === "comparison" ? ("comparisons" as const) : ("study-tools" as const),
       index: page.index,
-      lastModified: SITE.lastReviewed,
+      lastModified: page.lastReviewed,
     })),
     // Content-model pages (content/pages): drafts are index: false, so they
     // stay out of the sitemap and llms.txt; lastmod is the page's lastReviewed.
@@ -71,7 +72,8 @@ export function siteRoutes(): RouteEntry[] {
       summary: "Essays on study methods, memory and building a study platform that cites its sources.",
       group: "blog",
       index: true,
-      ...(newestPost && { lastModified: newestPost.updated ?? newestPost.date }),
+      // When the list last gained a post; editing a post doesn't change the list.
+      ...(newestPost && { lastModified: newestPost.date }),
     },
     ...POSTS.map((post) => ({
       path: `/blog/${post.slug}`,
@@ -82,7 +84,7 @@ export function siteRoutes(): RouteEntry[] {
       lastModified: post.updated ?? post.date,
     })),
     { path: "/contact", name: "Contact", summary: "How to reach the Socrate team.", group: "legal", index: true },
-    { path: "/privacy", name: "Privacy Policy", summary: "What Socrate collects and why.", group: "legal", index: true },
-    { path: "/terms", name: "Terms & Conditions", summary: "The terms of using Socrate.", group: "legal", index: true },
+    { path: "/privacy", name: "Privacy Policy", summary: "What Socrate collects and why.", group: "legal", index: true, lastModified: LEGAL_UPDATED.privacy },
+    { path: "/terms", name: "Terms & Conditions", summary: "The terms of using Socrate.", group: "legal", index: true, lastModified: LEGAL_UPDATED.terms },
   ];
 }

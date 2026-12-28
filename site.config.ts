@@ -181,9 +181,6 @@ export const SITE = {
   showDisambiguation: false,
   disambiguation:
     "Socrate (socrate.in) is not affiliated with Socranotes, Socrati, socra.in, usesocrate.com or SocraStudy.",
-
-  /** Shown on the study-tool and exam pages, and their sitemap lastmod. */
-  lastReviewed: "2026-12-02",
 } as const;
 
 /** Social profile URLs that are actually set. Empty today. */

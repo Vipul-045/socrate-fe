@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED } from "@/lib/content";
 import { LegalPage, type LegalSection } from "@/components/site/legal-page";
 import { pageMetadata } from "@/lib/seo";
 
@@ -105,7 +106,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="March 28, 2026"
+      updated={LEGAL_UPDATED.privacy}
       intro="This policy explains what data Socrate collects, why we collect it, and how we use it. We've written it in plain English — no legal walls."
       sections={sections}
     />
