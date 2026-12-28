@@ -13,7 +13,7 @@ import { ENTITY_DESCRIPTION, PAGE_TRAILS, aboutJsonLd, pageMetadata } from "@/li
 export const metadata = pageMetadata({
   title: "About Us",
   description:
-    "Socrate is a study platform for college students: answers from your own PDFs that cite the page, then quizzes, flashcards and notes to revise from.",
+    "Socrate is a study platform for college students: clear explanations of your own PDFs and notes, then quizzes, flashcards and notes to revise from.",
   path: "/about",
 });
 
@@ -65,9 +65,9 @@ export default function AboutPage() {
               <p className={prose}>
                 A study tool has an unusual failure mode: if it invents a
                 definition, you might memorise it and repeat it in an exam. So
-                every answer in Socrate comes from your own document and points
-                back to the page it came from, and when the document doesn&apos;t
-                contain an answer, Socrate says so instead of guessing.
+                Socrate looks for the answer in your own document first. If your
+                document doesn&apos;t cover it, Socrate says so and labels any
+                general explanation it adds.
               </p>
             </Row>
 
@@ -75,13 +75,13 @@ export default function AboutPage() {
               <ul className="flex flex-col gap-3">
                 <li className={prose}>
                   <span className="font-medium text-ink">Understand —</span> ask
-                  questions about your material and get explanations that cite
-                  the source page, or search inside your PDFs by meaning.
+                  questions about your material and get clear explanations, or
+                  search inside your PDFs by meaning.
                 </li>
                 <li className={prose}>
                   <span className="font-medium text-ink">Practise —</span>{" "}
                   generate quizzes and exam-style questions from what you
-                  uploaded, and see where to look when you get one wrong.
+                  uploaded, and see why when you get one wrong.
                 </li>
                 <li className={prose}>
                   <span className="font-medium text-ink">Revise —</span> create

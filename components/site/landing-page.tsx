@@ -12,7 +12,7 @@ import type { Comparison, Section as ContentSection, Step } from "@/lib/landing-
 import { FREE_ALLOWANCE, PLAN_PRICES } from "@/lib/landing-pages";
 import { allowanceSentence, freePlan, freeTierNote, type SitePlan } from "@/lib/plans";
 import { landingJsonLd } from "@/lib/seo";
-import { PAGE_CITATIONS, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
+import { PAGE_REFERENCES, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
 import { SITE } from "@/site.config";
 
 /**
@@ -74,7 +74,7 @@ function formatDate(iso: string) {
 function sharedFacts(plans: SitePlan[]) {
   const free = freePlan(plans);
   const paid = paidPlansPhrase(plans);
-  const uploads = `Socrate supports ${UPLOADS}; ${UPLOADS_IN_PROGRESS}. ${PAGE_CITATIONS}.`;
+  const uploads = `Socrate supports ${UPLOADS}; ${UPLOADS_IN_PROGRESS}. ${PAGE_REFERENCES}.`;
   const freeLine = free ? `The Free plan includes ${allowanceSentence(free)}, with no card required.` : null;
   const paidLine = paid ? `${paid} raise those limits. Prices include taxes, and plans don't renew automatically.` : null;
   const faq: FaqItem | null = free

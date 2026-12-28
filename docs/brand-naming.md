@@ -18,23 +18,23 @@ Why this exists: Google rewrites the query "socrate" to Socrates the philosopher
 
 **Long, ≤ 160 characters** — directory "description" fields, Product Hunt tagline-plus, LinkedIn company summary first line:
 
-> Socrate (socrate.in) is a study platform for college students: answers from your own PDFs that cite the page, plus quizzes, flashcards and notes.
+> Socrate (socrate.in) is a study platform for college students: clear explanations of your own PDFs, plus quizzes, flashcards and notes.
 
 (145 characters)
 
 Alternative, if the field shows the name separately:
 
-> Socrate — study platform for college students (socrate.in). Upload your PDFs, get answers that cite the page, then practise with quizzes and flashcards.
+> Socrate — study platform for college students (socrate.in). Upload your PDFs, get clear explanations, then practise with quizzes and flashcards.
 
 (152 characters)
 
 **Short, ≤ 80 characters** — X / Instagram bio, app-store subtitle-style fields:
 
-> Socrate (socrate.in): study from your own PDFs, with cited answers
+> Socrate (socrate.in): study from your own PDFs, with quizzes and notes
 
 (66 characters)
 
-> Study platform for college students. Cited answers from your PDFs.
+> Study platform for college students. Practise from your own PDFs.
 
 (66 characters — for fields where the name "Socrate" is already shown next to it)
 

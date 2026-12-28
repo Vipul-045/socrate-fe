@@ -28,7 +28,7 @@ export function siteRoutes(): RouteEntry[] {
   const newestPost = latestPosts(1)[0];
   return [
     { path: "/", name: "Home", summary: "What Socrate is and how it works.", group: "main", index: true },
-    { path: "/features", name: "Features", summary: "Every feature in detail: uploads, cited explanations, search, quizzes, practice exams, flashcards and exportable notes.", group: "main", index: true },
+    { path: "/features", name: "Features", summary: "Every feature in detail: uploads, explanations, search, quizzes, practice exams, flashcards and exportable notes.", group: "main", index: true },
     { path: "/pricing", name: "Pricing", summary: "Plans and prices in INR, what each plan includes, and how paying works.", group: "main", index: true },
     { path: "/faq", name: "FAQ", summary: "File types, accuracy, privacy, mobile use, exports, plans, payments and renewing.", group: "main", index: true },
     { path: "/about", name: "About", summary: "Why Socrate exists and how it approaches AI for studying.", group: "main", index: true },
@@ -70,7 +70,7 @@ export function siteRoutes(): RouteEntry[] {
     {
       path: "/blog",
       name: "Blog",
-      summary: "Essays on study methods, memory and building a study platform that cites its sources.",
+      summary: "Essays on study methods, memory and exam revision.",
       group: "blog",
       index: true,
       // When the list last gained a post; editing a post doesn't change the list.

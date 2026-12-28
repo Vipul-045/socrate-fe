@@ -58,7 +58,8 @@
  * `git diff` against SEO_PRICING_BASE_REF (default main) shows no change to
  * the pricing / plans / checkout files or to the plan keys of site.config.ts,
  * and the rendered /pricing <title>, description, <main> (plan cards, prices,
- * badges, buttons, the Offer JSON-LD) equal docs/pricing-snapshot-before.html.
+ * badges, buttons, the Offer JSON-LD) equal docs/pricing-snapshot-before.html,
+ * apart from the shared site description (SITE.brandLine) in its JSON-LD.
  * It's opt-in: the snapshot belongs to one branch, and a later, deliberate
  * pricing change would rightly differ from it.
  *
@@ -551,7 +552,7 @@ for (const path of draftPaths) {
   expect(
     "description",
     meta(html, "description"),
-    "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: page citations, quizzes, timed practice exams and file types.",
+    "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: quizzes, timed practice exams, file types and price in rupees.",
   );
   if (!/<th\b[^>]*>NotebookLM \(Gemini Notebook\)<\/th>/.test(html)) fail("/notebooklm-alternative", 'no "NotebookLM (Gemini Notebook)" column in the table');
 }
@@ -686,7 +687,10 @@ if (process.argv.includes("--pricing-baseline")) {
   for (const file of changed) {
     if (PROTECTED.some((re) => re.test(file)) && !approved(file)) fail(file, `pricing / plans / checkout file changed against ${baseRef}`);
   }
-  // site.config.ts may change, but not its plan keys.
+  // site.config.ts may change, but not its plan keys. The site description may
+  // too: /pricing repeats it in its JSON-LD, so the snapshot is read with the
+  // new sentence in place of the old one, and everything else must be equal.
+  let withDescription = (html: string) => html;
   if (changed.has("site.config.ts")) {
     const dir = mkdtempSync(join(tmpdir(), "seo-check-config-"));
     const before = join(dir, "before.ts");
@@ -696,6 +700,7 @@ if (process.argv.includes("--pricing-baseline")) {
     const old = (await import(pathToFileURL(before).href)).SITE;
     const now = (await import(pathToFileURL(join(ROOT, "site.config.ts")).href)).SITE;
     if (pick(old) !== pick(now)) fail("site.config.ts", `plan keys differ from ${baseRef}`);
+    withDescription = (html) => html.replaceAll(old.brandLine, now.brandLine);
   }
   // The rendered page equals the snapshot taken from the base branch.
   const snapshot = readFileSync(join(ROOT, "docs/pricing-snapshot-before.html"), "utf8");
@@ -709,7 +714,7 @@ if (process.argv.includes("--pricing-baseline")) {
   compare("<title>", titleOf(live), titleOf(snapshot));
   compare("meta description", meta(live, "description") ?? "", meta(snapshot, "description") ?? "");
   for (const key of ["og:title", "og:description", "og:site_name", "twitter:title"]) compare(key, meta(live, key) ?? "", meta(snapshot, key) ?? "");
-  compare("<main> (plan cards, prices, badges, buttons, Offer JSON-LD)", mainHtml(live), mainHtml(snapshot));
+  compare("<main> (plan cards, prices, badges, buttons, Offer JSON-LD)", mainHtml(live), withDescription(mainHtml(snapshot)));
   // Shared markup outside <main> (header, footer, the site-wide Organization node) may differ; report it.
   const outside = (html: string) => textOf(html.replace(mainHtml(html), ""));
   if (outside(live) !== outside(snapshot)) warn("/pricing", "shared header/footer text differs from the snapshot (expected: footer links, brand line)");

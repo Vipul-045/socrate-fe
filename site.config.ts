@@ -43,7 +43,7 @@ export const SITE = {
 
   /** What Socrate is. Used word for word wherever the brand is introduced. */
   brandLine:
-    "Socrate (socrate.in) is a study platform for college students: upload your PDFs and notes, get explanations that cite the page, then practise with quizzes and flashcards and revise from exportable notes.",
+    "Socrate (socrate.in) is a study platform for college students: upload your PDFs and notes, get clear explanations, then practise with quizzes and flashcards and revise from exportable notes.",
   /**
    * The brand with its descriptor, word for word wherever a descriptor is
    * needed (the home page title, directory listings). Search engines rewrite
@@ -175,13 +175,13 @@ export const SITE = {
   /**
    * What can be uploaded to the app. lib/uploads.ts turns this into the
    * wording every page, the FAQ and llms.txt use; type it nowhere else.
-   * `pageCitations`: Word files have no fixed pages, so nothing made from one
-   * can cite a page. There is no limit on the number of files.
+   * `pageReferences`: notes made from it can say which page a point is on; Word
+   * files have no fixed pages. There is no limit on the number of files.
    */
   uploads: {
     supported: [
-      { name: "PDF", pageCitations: true },
-      { name: "Word", pageCitations: false },
+      { name: "PDF", pageReferences: true },
+      { name: "Word", pageReferences: false },
     ],
     inProgress: ["PowerPoint", "EPUB"],
     maxFileMB: 100,

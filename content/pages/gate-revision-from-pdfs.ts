@@ -12,10 +12,10 @@ const page: SeoPage = {
   label: "GATE revision from PDFs",
   title: "GATE Revision from Your Own PDFs",
   description:
-    "Revise for GATE from your own notes and textbook PDFs: how the paper is set, what to revise from, and a 7-day plan with page-cited answers and timed practice.",
+    "Revise for GATE from your own notes and textbook PDFs: how the paper is set, what to revise from, and a 7-day plan with quizzes and timed practice exams.",
   h1: "GATE revision from your own PDFs",
   intro:
-    "Socrate (socrate.in) helps you revise for GATE from the notes and textbooks you already have: upload them as {upload type} files, get explanations that cite the page in your PDFs, then practise with quizzes, flashcards and timed practice exams. It suits the part of GATE preparation where you go back over subjects you studied semesters ago.",
+    "Socrate (socrate.in) helps you revise for GATE from the notes and textbooks you already have: upload them as {upload type} files, get clear explanations, then practise with quizzes, flashcards and timed practice exams. It suits the part of GATE preparation where you go back over subjects you studied semesters ago.",
   sections: [
     {
       heading: "How GATE is set",
@@ -45,11 +45,11 @@ const page: SeoPage = {
       ],
       days: [
         { label: "Day 1", text: "Upload your notes and textbook chapters for this week's subjects, one PDF each. Make notes for each upload to see what it covers and mark the topics you've forgotten." },
-        { label: "Day 2", text: "First subject: ask Socrate to explain the ideas you've lost, step by step. An answer from a PDF cites the page it used, so open it and check the explanation against your book." },
-        { label: "Day 3", text: "Quiz yourself on the first subject. Mix multiple choice with multiple select, since GATE MSQs need every correct option and nothing else. Go back to the cited pages for anything you missed." },
+        { label: "Day 2", text: "First subject: ask Socrate to explain the ideas you've lost, step by step, and check each explanation against your book." },
+        { label: "Day 3", text: "Quiz yourself on the first subject. Mix multiple choice with multiple select, since GATE MSQs need every correct option and nothing else. Go back to your notes for anything you missed." },
         { label: "Day 4", text: "Repeat days 2 and 3 for the second subject. Work numerical problems through to a final number on paper, as NAT questions give you nothing to eliminate." },
         { label: "Day 5", text: "Make flashcard decks for formulas, definitions and standard results across both subjects, and review them in short sessions through the day." },
-        { label: "Day 6", text: "Take a timed practice exam built from the sections you covered, then review every answer with the section it came from. Spend the rest of the day on the weakest topic." },
+        { label: "Day 6", text: "Take a timed practice exam built from the sections you covered, then review every answer. Spend the rest of the day on the weakest topic." },
         { label: "Day 7", text: "Revise from your edited notes, downloaded as PDFs, and the flashcards you keep missing. Take a GATE mock test from the GATE website if you have time, and plan next week's subjects." },
       ],
     },
@@ -63,15 +63,15 @@ const page: SeoPage = {
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works only from what you upload. It doesn't come with GATE syllabi, question banks, past papers or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. You can upload {uploads}; {uploads in progress}. {page citations}.",
-        "What it adds is speed and a check on accuracy: explanations come from your own textbooks and, in a PDF, cite the page, practice questions follow the material you're revising, and notes you can edit and download keep the final days focused.",
+        "Socrate answers from what you upload. If your document doesn't cover it, Socrate says so and labels any general explanation it adds. It doesn't come with GATE syllabi, question banks, past papers or answer keys, and it isn't affiliated with IISc, the IITs or the GATE organising institute. You can upload {uploads}; {uploads in progress}. {page references}.",
+        "What it adds is speed: explanations start from your own textbooks, practice questions follow the material you're revising, and notes you can edit and download keep the final days focused.",
       ],
     },
   ],
   faqs: [
     { q: "Does Socrate have GATE question banks or past papers?", a: "No. Socrate writes practice questions from the files you upload, so they follow your own notes and textbooks. The GATE website has mock tests for each paper, and you can upload any past papers you have as PDFs." },
     { q: "Can I practise one subject at a time?", a: "Yes. Upload each subject or textbook chapter as its own PDF and make quizzes, flashcards, practice exams and notes from it separately." },
-    { q: "Can I take timed practice exams?", a: "Yes. Choose the sections to cover and Socrate builds a timed practice exam from them, scores it and shows you every answer with the section it came from." },
+    { q: "Can I take timed practice exams?", a: "Yes. Choose the sections to cover and Socrate builds a timed practice exam from them, scores it and explains every answer." },
     { q: "Can Socrate make multiple select questions like GATE MSQs?", a: "Yes. Quizzes can use multiple choice, multiple select, true or false, fill in the blank and free response questions, at easy, medium or hard difficulty." },
     { q: "Is Socrate connected to the GATE organisers?", a: "No. Socrate is an independent study platform and isn't affiliated with IISc, the IITs or the GATE organising institute. For dates, syllabus and rules, use the current year's GATE website." },
   ],
@@ -82,7 +82,7 @@ const page: SeoPage = {
     { label: "GATE 2027: FAQs (virtual calculator)", url: "https://gate2027.iitm.ac.in/faqs", checkedOn: "2026-12-15" },
     { label: "GATE 2027: mock test links", url: "https://gate2027.iitm.ac.in/mock_test_links", checkedOn: "2026-12-15" },
   ],
-  lastReviewed: "2026-12-28",
+  lastReviewed: "2026-12-29",
   related: ["gate-cse-revision", "gate-ece-revision"],
   tool: { label: "Make a quiz from a PDF", href: "/pdf-to-quiz" },
 };

@@ -23,10 +23,10 @@ export function WhatIsSocrate() {
           <div className="flex min-w-0 flex-col gap-4 text-base leading-[1.7] text-pretty text-ink-soft lg:col-span-6 lg:col-start-7">
             <p className="text-lede text-ink">{SITE.brandLine}</p>
             <p>
-              AI-powered answers are one part of it: every explanation comes
-              from your own document and, for a PDF, points to the page it
-              used, so you can check it. Today Socrate works with {UPLOADS};{" "}
-              {UPLOADS_IN_PROGRESS}.{" "}
+              AI-powered answers are one part of it: explanations start from
+              your own document. If your document doesn&apos;t cover it, Socrate
+              says so and labels any general explanation it adds. Today Socrate
+              works with {UPLOADS}; {UPLOADS_IN_PROGRESS}.{" "}
               <TextLink href="/features">See every feature</TextLink>{" "}
               or <TextLink href="/pricing">compare plans</TextLink>.
             </p>

@@ -2,7 +2,7 @@ import { PRIVACY_CLAIM } from "@/lib/content";
 import { allowanceSentence, freePlan, getPublicPlans, paidPlans, priceForPeriod } from "@/lib/plans";
 import { siteRoutes, type RouteEntry } from "@/lib/routes";
 import { absoluteUrl } from "@/lib/seo";
-import { PAGE_CITATIONS, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
+import { PAGE_REFERENCES, UPLOADS, UPLOADS_IN_PROGRESS } from "@/lib/uploads";
 import { SITE } from "@/site.config";
 
 /**
@@ -28,9 +28,9 @@ export async function GET() {
     "Not related to the philosopher Socrates or to other products named Socrate.",
     "",
     "Key facts:",
-    "- Socrate is a study platform: upload, understand, practise and revise in one place. AI-powered, page-cited answers are one capability within it.",
-    "- Answers come from the uploaded document, and answers from a PDF cite the page and section they were drawn from; if the document doesn't contain an answer, Socrate says so.",
-    `- Supported uploads: ${UPLOADS}. ${UPLOADS_IN_PROGRESS}. ${PAGE_CITATIONS}.`,
+    "- Socrate is a study platform: upload, understand, practise and revise in one place. AI-powered explanations are one capability within it.",
+    "- Answers start from the uploaded document. If your document doesn't cover it, Socrate says so and labels any general explanation it adds.",
+    `- Supported uploads: ${UPLOADS}. ${UPLOADS_IN_PROGRESS}. ${PAGE_REFERENCES}.`,
     "- Practise with quizzes (multiple choice, multiple select, true or false, fill in the blank, free response), flashcards and timed practice exams; revise from notes that export as formatted PDFs.",
     "- Works in the browser on desktop, tablet and phone.",
     `- ${PRIVACY_CLAIM}`,

@@ -17,11 +17,11 @@ const page: SeoPage = {
       heading: "How these guides work",
       body: [
         "Every guide starts from what the exam actually tests and points you to the exam body's or university's own website for anything that changes from year to year, such as dates, syllabus revisions and marking. We link those pages and note the date we last checked them.",
-        "The revision method is the same idea in each guide, shaped to the exam: upload your material, make sure you understand it with explanations that cite the page, then practise until you can answer without looking. Socrate isn't affiliated with any university or exam body, and it doesn't come with question banks or past papers of its own — it works from what you upload.",
+        "The revision method is the same idea in each guide, shaped to the exam: upload your material, make sure you understand it with step-by-step explanations, then practise until you can answer without looking. Socrate isn't affiliated with any university or exam body, and it doesn't come with question banks or past papers of its own — it works from what you upload.",
       ],
     },
   ],
-  lastReviewed: "2026-12-15",
+  lastReviewed: "2026-12-29",
   related: [],
 };
 

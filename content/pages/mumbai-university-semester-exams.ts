@@ -15,7 +15,7 @@ const page: SeoPage = {
     "Revise for Mumbai University semester exams from your own notes: start from your programme's NEP-2020 syllabus, practise module by module, 7-day plan.",
   h1: "Revise for Mumbai University semester exams from your own PDFs",
   intro:
-    "Socrate (socrate.in) helps you revise for University of Mumbai semester exams from the notes and PDFs you were taught from. Start from your programme's syllabus, upload each module as a {upload type} file, get explanations that cite the page in your PDFs, then practise with quizzes, flashcards and timed practice exams.",
+    "Socrate (socrate.in) helps you revise for University of Mumbai semester exams from the notes and PDFs you were taught from. Start from your programme's syllabus, upload each module as a {upload type} file, get clear explanations, then practise with quizzes, flashcards and timed practice exams.",
   sections: [
     {
       heading: "How Mumbai University semester exams are set",
@@ -44,7 +44,7 @@ const page: SeoPage = {
       ],
       days: [
         { label: "Day 1", text: "Upload the syllabus and one PDF per module. Make notes for each module to see what it covers, and compare them with the syllabus to find gaps." },
-        { label: "Day 2", text: "First two modules: read the notes, ask about anything unclear, then take a quiz and go back to the pages behind the questions you missed." },
+        { label: "Day 2", text: "First two modules: read the notes, ask about anything unclear, then take a quiz and go back to your notes for the questions you missed." },
         { label: "Day 3", text: "Next two modules, the same way." },
         { label: "Day 4", text: "Remaining modules, then free-response questions across the subject to practise writing complete answers in your own words." },
         { label: "Day 5", text: "Make flashcard decks for definitions and key terms in every module, and review them in short sessions." },
@@ -55,13 +55,13 @@ const page: SeoPage = {
     {
       heading: "Make the syllabus the map",
       body: [
-        "Upload your syllabus alongside your notes and use it to decide what to practise. If a topic is on the syllabus but not in your notes, that's a gap to fill before the exam, not after. Ask Socrate where each syllabus topic appears in your material; in a PDF, the citations point to the exact pages, and a topic with nothing to cite needs a new source.",
+        "Upload your syllabus alongside your notes and use it to decide what to practise. If a topic is on the syllabus but not in your notes, that's a gap to fill before the exam, not after. Ask Socrate about each syllabus topic: if it says your document doesn't cover one, that topic needs a new source.",
       ],
     },
     {
       heading: "What Socrate does and doesn't do",
       body: [
-        "Socrate works from the files you upload; it doesn't come with Mumbai University syllabi, past papers or answer keys, and it isn't affiliated with the University of Mumbai. You can upload {uploads}; {uploads in progress}. {page citations}.",
+        "Socrate works from the files you upload; it doesn't come with Mumbai University syllabi, past papers or answer keys, and it isn't affiliated with the University of Mumbai. You can upload {uploads}; {uploads in progress}. {page references}.",
       ],
     },
   ],
@@ -80,7 +80,7 @@ const page: SeoPage = {
     { label: "University of Mumbai: B.E. Mechatronics Engineering syllabus, 2024-25 (NEP 2020)", url: "https://mu.ac.in/admin/upload/circular/555916.19%20(R)%20B.E.%20(Mechatronics%20Engineering)%20(Theory%20&%20Practical)%20(Sem.%20II)%20(Technology)%20UG%20(Vertical%201%20&%204)%20Engineering%202024-25%20(NEP%202020).pdf", checkedOn: "2026-12-28" },
     { label: "University of Mumbai: third-year B.E. Mechanical Engineering syllabus, 2026-27 (copy on a college site, famt.ac.in)", url: "https://famt.ac.in/wp-content/uploads/2026/08/240_Mech_compressed.pdf", checkedOn: "2026-12-28" },
   ],
-  lastReviewed: "2026-12-28",
+  lastReviewed: "2026-12-29",
   related: ["vtu-semester-exams", "aktu-semester-exams"],
   tool: { label: "Make study notes from a PDF", href: "/notes-from-pdf" },
 };

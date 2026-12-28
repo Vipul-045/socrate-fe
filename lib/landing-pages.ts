@@ -89,32 +89,32 @@ export const LANDING_PAGES: LandingPage[] = [
     label: "PDF to quiz",
     title: "PDF to Quiz Generator for Students",
     description:
-      "Turn any PDF into a quiz. Socrate writes multiple-choice and exam-style questions from your notes, and every review points back to the section it used.",
+      "Turn any PDF into a quiz. Socrate writes multiple-choice and exam-style questions from your notes, then marks your answers and explains each one.",
     h1: "PDF to quiz generator for students",
     answer:
-      "Upload a PDF and Socrate writes multiple-choice and exam-style questions from it; when you review your answers, each explanation points back to the section of your PDF it came from.",
+      "Upload a PDF and Socrate writes multiple-choice and exam-style questions from it, then marks your answers and explains each one.",
     intro: [
-      "Most quiz generators test you on whatever their question bank happens to contain. Socrate only uses the document you give it — your lecture slides, the chapter your professor assigned, the notes you typed up after class — so the questions are about your course, in your course's words.",
+      "Most quiz generators test you on whatever their question bank happens to contain. Socrate writes from the document you give it — your lecture slides, the chapter your professor assigned, the notes you typed up after class — so the questions are about your course, in your course's words.",
       "That matters more than it sounds. If an exam asks about the four stages of cellular respiration the way your textbook describes them, practising with questions written from that textbook is closer to the real thing than practising with someone else's summary of the topic.",
     ],
     steps: [
-      { title: "Upload the PDF", body: "Drop in a chapter, a set of lecture slides exported to PDF, or your own notes. Socrate reads every page and keeps track of where each passage sits." },
+      { title: "Upload the PDF", body: "Drop in a chapter, a set of lecture slides exported to PDF, or your own notes. Socrate reads every page." },
       { title: "Choose what to be quizzed on", body: "Name the topic you want to practise, then pick question types — multiple choice, multiple select, true or false, fill in the blank or free response — and a difficulty: easy, medium or hard." },
       { title: "Answer from memory", body: "Work through the questions without looking at the PDF. Retrieving an answer is what makes it stick; recognising it on the page is not the same skill." },
-      { title: "Review what you missed", body: "Each question shows whether you were right and why, with the explanation tied to the section it came from, so you know exactly which pages to go back to." },
+      { title: "Review what you missed", body: "Each question shows whether you were right and why. If you picked several topics, you also see how you did on each one." },
     ],
     canDo: [
       { title: "Quick checks after a lecture", body: "A handful of multiple-choice questions on the slides you just sat through tells you, while it's fresh, which parts didn't land." },
       { title: "Exam-style practice", body: "When a test is close, switch to harder questions and free-response answers that make you explain an idea rather than spot it in a list." },
       { title: "Timed practice exams", body: "Pick the sections of your PDF an exam will cover and Socrate builds a timed practice exam from them, then scores it and walks you through every answer." },
-      { title: "Find weak topics early", body: "The questions you get wrong are a map of what to study next. Going back to the cited section is faster than re-reading the whole chapter." },
+      { title: "Find weak topics early", body: "The questions you get wrong are a map of what to study next. Going back to those topics is faster than re-reading the whole chapter." },
     ],
     sections: [
       {
         heading: "Why quizzing beats re-reading",
         paragraphs: [
           "Re-reading a chapter makes it feel familiar, and familiarity is easy to mistake for knowing it. Answering a question forces you to pull the idea out of memory, which is the thing an exam actually asks you to do — and it shows you what you can't yet recall while there's still time to fix it.",
-          "That's why Socrate puts the quiz right next to the document. You read a section, test yourself on it, and go back to the exact pages you missed. Our essay on why re-reading your notes doesn't work goes through the research behind it.",
+          "That's why Socrate puts the quiz right next to the document. You read a section, test yourself on it, and go back to what you missed. Our essay on why re-reading your notes doesn't work goes through the research behind it.",
         ],
       },
       {
@@ -126,18 +126,18 @@ export const LANDING_PAGES: LandingPage[] = [
       },
     ],
     goodToKnow: [
-      "Questions come only from what's in your PDF. If a topic isn't covered in the document, Socrate won't invent questions about it.",
+      "Questions come from what's in your PDF. If it has nothing on a topic, Socrate says so, and writes questions from general knowledge only if you choose that.",
       "Practice exams are built from the sections you select, so check the selection covers your syllabus before you start the timer.",
     ],
     faqs: [
       { q: "What kinds of PDF can I make a quiz from?", a: "Textbook chapters, lecture slides exported to PDF, papers and your own notes. Socrate reads {uploads}, and one chapter or lecture per upload keeps the questions focused." },
       { q: "What kinds of questions does it write?", a: "Multiple choice, multiple select, true or false, fill in the blank and free response, at easy, medium or hard difficulty." },
-      { q: "How do I know the answers are right?", a: "Every question is drawn from your document, and the review explains each answer with reference to the section it came from, so you can check it against the original." },
+      { q: "How do I know the answers are right?", a: "Questions are written from your document, and the review explains each answer. AI can still make mistakes, so check anything that looks wrong against the original." },
       { q: "Can I take a timed practice exam?", a: "Yes. Choose the sections of your PDF an exam will cover, and Socrate builds a timed practice exam from them, scores it and shows you every answer." },
     ],
     related: ["pdf-to-flashcards", "notes-from-pdf", "chat-with-pdf"],
     index: true,
-    lastReviewed: "2026-12-28",
+    lastReviewed: "2026-12-29",
   },
   {
     slug: "pdf-to-flashcards",
@@ -193,7 +193,7 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-quiz", "notes-from-pdf", "chat-with-pdf"],
     index: true,
-    lastReviewed: "2026-12-28",
+    lastReviewed: "2026-12-29",
   },
   {
     slug: "notes-from-pdf",
@@ -226,13 +226,13 @@ export const LANDING_PAGES: LandingPage[] = [
         heading: "Notes are a starting point, not the finish line",
         paragraphs: [
           "Reading a good set of notes feels like studying, but recognising a summary isn't the same as being able to recall it. The notes are most useful as a map: they show you what's in the chapter and how it fits together, so you know what to practise.",
-          "After making notes, quiz yourself on the same PDF. Questions you get wrong point to the parts of the notes worth rewriting in your own words.",
+          "After making notes, quiz yourself on the same PDF. The questions you get wrong tell you which parts of the notes to rewrite in your own words.",
         ],
       },
       {
         heading: "When to trust a summary",
         paragraphs: [
-          "Any summary leaves things out. If a point in your notes looks thin, ask Socrate about it — the answer cites the page and section it came from, so you can read the original passage in seconds.",
+          "Any summary leaves things out. If a point in your notes looks thin, ask Socrate to explain it, then read the original passage. {page references}, which help you find it.",
           "Use notes alongside the source, not instead of it, for anything you'll be examined on in detail: proofs, worked examples, case facts and exact definitions.",
         ],
       },
@@ -249,40 +249,40 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     related: ["pdf-to-flashcards", "pdf-to-quiz", "chat-with-pdf"],
     index: true,
-    lastReviewed: "2026-12-28",
+    lastReviewed: "2026-12-29",
   },
   {
     slug: "chat-with-pdf",
     kind: "tool",
     label: "Chat with PDF",
-    title: "Chat with a PDF, with Page Citations",
+    title: "Chat with a PDF of Your Lecture Notes",
     description:
-      "Ask questions about your lecture notes PDF and get answers that cite the page and section they used. Socrate says so when your PDF doesn't cover it.",
-    h1: "Chat with your lecture notes PDF, with page citations",
+      "Upload your lecture notes, ask questions in plain language and get clear explanations, then turn the same file into quizzes, flashcards and notes.",
+    h1: "Chat with your lecture notes PDF",
     answer:
-      "Ask a question about your PDF and Socrate answers with the page and section it used, so you can check it.",
+      "Ask a question about your lecture notes PDF and Socrate explains the answer step by step, in plain language.",
     intro: [
-      "General-purpose AI can be fluent and wrong, and a wrong definition you memorise costs marks in an exam. Socrate answers from the document you uploaded, explains difficult passages step by step, and points to where in the PDF the answer came from.",
-      "If your document doesn't contain the answer, Socrate says so rather than guessing. That's the difference between studying from your own material and studying with a chatbot that sounds confident.",
+      "General-purpose AI can be fluent and wrong, and a wrong definition you memorise costs marks in an exam. Socrate answers from the document you uploaded and explains difficult passages step by step.",
+      "If your document doesn't cover it, Socrate says so and labels any general explanation it adds. That way you can tell what comes from your course material and what doesn't.",
     ],
     steps: [
-      { title: "Upload your lecture notes", body: "A PDF of slides, a chapter or your own notes. Socrate reads every page and keeps track of where each passage sits." },
+      { title: "Upload your lecture notes", body: "A PDF of slides, a chapter or your own notes. Socrate reads every page." },
       { title: "Ask in plain language", body: "Why does this step follow from the last one? What does this paragraph mean in simpler words? How are these two terms different? Ask the way you'd ask a tutor." },
-      { title: "Check the cited page", body: "Each answer points to the page and section it drew from. Open it, read the original passage, and make sure the explanation matches." },
+      { title: "Check it against your notes", body: "Read the original passage in your PDF and make sure the explanation matches." },
       { title: "Keep asking", body: "Follow up until you could explain the idea in your own words, then quiz yourself on the same section." },
     ],
     canDo: [
       { title: "Untangle a dense paragraph", body: "Ask for a step-by-step explanation of the passage you've read three times without it landing." },
       { title: "Fill the gaps in slides", body: "Lecture slides skip steps. Ask what connects two slides, and Socrate explains from what's in the document." },
-      { title: "Search by meaning", body: "Find the section on a topic even when you can't remember the exact words the author used." },
+      { title: "Search by meaning", body: "Ask about a topic even when you can't remember the exact words the author used." },
       { title: "Summarise a document", body: "Get a summary of the whole PDF before you dive in, then ask about the parts that matter for your exam." },
     ],
     sections: [
       {
-        heading: "Why citations matter for studying",
+        heading: "Why it helps to ask your own notes",
         paragraphs: [
-          "When you study, you're going to repeat what you learn — in an exam, an assignment or a viva. An answer you can check in ten seconds is worth more than a longer one you have to trust. Page citations make every answer checkable against the source your course actually uses.",
-          "Citations also keep you close to the material. Instead of a chat that drifts away from your syllabus, every answer sends you back into the document, which is where the marks are.",
+          "When you study, you're going to repeat what you learn — in an exam, an assignment or a viva. An explanation built on the notes your course actually uses is closer to what you'll be marked on than a general one.",
+          "It also keeps you close to the material. Check an answer against your notes before you memorise it: AI can still make mistakes, and your own document is where the marks are.",
         ],
       },
       {
@@ -294,18 +294,18 @@ export const LANDING_PAGES: LandingPage[] = [
       },
     ],
     goodToKnow: [
-      "Socrate answers from the document you uploaded. When the PDF doesn't cover something, it tells you instead of filling the gap from elsewhere.",
-      "Citations point to a page and section of your PDF, so open them: a citation is there to be checked.",
+      "Socrate answers from the document you uploaded. If your document doesn't cover it, Socrate says so and labels any general explanation it adds.",
+      "AI can still make mistakes, so check anything you'll be examined on against your PDF.",
     ],
     faqs: [
-      { q: "Does Socrate use the internet to answer?", a: "No. It answers from the document you uploaded and cites the page and section it used. If your PDF doesn't contain the answer, it says so." },
-      { q: "How accurate are the answers?", a: "Socrate answers only from your document and, in a PDF, cites the section it drew from, so you can check any claim against the source rather than taking it on trust." },
-      { q: "Can I search inside a long PDF?", a: "Yes. Search works by meaning, so you can find the section on a topic even if the exact words never appear on the page." },
+      { q: "Does Socrate use the internet to answer?", a: "No. It answers from the document you uploaded. If your document doesn't cover it, Socrate says so and labels any general explanation it adds." },
+      { q: "How accurate are the answers?", a: "Socrate answers from your document first, but AI can still make mistakes. Check anything you'll be examined on against the original passage." },
+      { q: "Can I search inside a long PDF?", a: "Yes. Search works by meaning, so you can ask about a topic even if the exact words never appear in your PDF." },
       { q: "Is my PDF private?", a: "Your documents are encrypted in transit and at rest, and are never used to train models. You can delete any file from your dashboard at any time." },
     ],
     related: ["pdf-to-quiz", "notes-from-pdf", "notebooklm-alternative"],
     index: true,
-    lastReviewed: "2026-12-28",
+    lastReviewed: "2026-12-29",
   },
   {
     slug: "socrate-vs-knowt",
@@ -313,23 +313,23 @@ export const LANDING_PAGES: LandingPage[] = [
     label: "Socrate vs Knowt",
     title: "Socrate vs Knowt: PDF Study Compared",
     description:
-      "Socrate vs Knowt, compared from each one's own site: file uploads, page-cited answers, flashcards, practice tests, exam hubs, apps and pricing.",
+      "Socrate vs Knowt, compared from each one's own site: file uploads, AI chat, flashcards, practice tests, exam hubs, apps and pricing.",
     h1: "Socrate vs Knowt: which is better for studying from PDFs?",
     answer:
-      "Knowt is a flashcard-first study site with AP, SAT and ACT prep hubs; Socrate is a study platform built around your own {upload types} files, with page-cited answers from PDFs, then quizzes, flashcards and notes.",
+      "Knowt is a flashcard-first study site with AP, SAT and ACT prep hubs; Socrate is a study platform built around your own {upload types} files, with clear explanations, then quizzes, flashcards and notes.",
     intro: [
-      "Both make study material from your uploads, and both have a free plan. They start from different places. Knowt describes itself as a Quizlet alternative with AI study tools, and much of its site is built around flashcard sets, study modes and hubs for US exams. Socrate starts from the document you're examined on and keeps every answer tied to it.",
+      "Both make study material from your uploads, and both have a free plan. They start from different places. Knowt describes itself as a Quizlet alternative with AI study tools, and much of its site is built around flashcard sets, study modes and hubs for US exams. Socrate starts from the document you're examined on and builds your practice and revision around it.",
       "This page compares the two using only what each one says on its own site, with links to Knowt's pages and the date we last checked them. If something has changed, tell us and we'll update it.",
     ],
     steps: [
-      { title: "Upload your file to Socrate", body: "A chapter, slides exported to PDF, or your notes. Socrate reads every page and keeps track of where each passage sits." },
-      { title: "Ask about what you don't follow", body: "Answers come from your document and, in a PDF, cite the page and section, so you can check them." },
+      { title: "Upload your file to Socrate", body: "A chapter, slides exported to PDF, or your notes. Socrate reads every page." },
+      { title: "Ask about what you don't follow", body: "Get explanations in plain language. If your document doesn't cover it, Socrate says so and labels any general explanation it adds." },
       { title: "Practise", body: "Make a quiz, a flashcard deck or a timed practice exam from the sections your exam covers." },
       { title: "Revise", body: "Make structured notes, edit them, and download them as a formatted PDF." },
     ],
     canDo: [
-      { title: "Study your own syllabus", body: "Everything Socrate makes comes from the file you upload, so it fits your course rather than a standard exam." },
-      { title: "Check every answer", body: "Explanations cite the page and section of your PDF they came from." },
+      { title: "Study your own syllabus", body: "Socrate works from the file you upload, so it fits your course rather than a standard exam." },
+      { title: "Practise under exam conditions", body: "Build a timed practice exam from the sections your exam covers, then review every answer." },
       { title: "Pay in rupees", body: "Plans are priced in INR, paid through Razorpay with UPI or cards, and don't renew automatically." },
     ],
     comparison: {
@@ -350,13 +350,13 @@ export const LANDING_PAGES: LandingPage[] = [
         },
         {
           label: "What it makes from a PDF",
-          socrate: "Cited answers, quizzes, timed practice exams, flashcards, notes",
+          socrate: "Explanations, quizzes, timed practice exams, flashcards, notes",
           them: "\"notes, flashcards, podcasts, and practice tests\"",
           source: { label: "Knowt AI PDF summarizer", url: "https://knowt.com/ai-pdf-summarizer" },
         },
         {
           label: "Chat about your file",
-          socrate: "Yes, with the page and section cited for PDFs",
+          socrate: "Yes, but chat doesn't cite pages yet",
           them: "Yes (\"Chat Tutor\"); page citations aren't mentioned",
           source: { label: "Knowt AI PDF summarizer", url: "https://knowt.com/ai-pdf-summarizer" },
         },
@@ -404,7 +404,6 @@ export const LANDING_PAGES: LandingPage[] = [
         heading: "When Socrate is the better choice",
         points: [
           "Your exams are set on your own course material — lecture slides, assigned chapters, your notes — rather than a standard test.",
-          "You want to check every answer against the page it came from.",
           "You want timed practice exams built from the sections an exam covers.",
           "You'd rather pay in rupees with UPI, for a fixed period that doesn't renew automatically.",
         ],
@@ -414,14 +413,14 @@ export const LANDING_PAGES: LandingPage[] = [
       "Knowt's details come from Knowt's own pages, linked in the table, as of the date above. Prices on Knowt's plans page are shown in dollars.",
     ],
     faqs: [
-      { q: "Is Socrate a Knowt alternative?", a: "For studying from your own {upload types} files, yes: Socrate answers from your document, with page citations for PDFs, and makes quizzes, practice exams, flashcards and notes from it. It doesn't have Knowt's AP, SAT or ACT prep hubs." },
+      { q: "Is Socrate a Knowt alternative?", a: "For studying from your own {upload types} files, yes: Socrate answers from your document and makes quizzes, practice exams, flashcards and notes from it. It doesn't have Knowt's AP, SAT or ACT prep hubs." },
       { q: "Does Socrate import Quizlet or Knowt flashcards?", a: "No. Socrate makes flashcards from the {upload types} files you upload." },
-      { q: "Which is better for college exams in India?", a: "If your exams are set on your own course material, Socrate is built for that: it works from your {upload types} files, cites the page for PDFs, and is priced in INR with UPI through Razorpay." },
-      { q: "Do Socrate's answers cite sources?", a: "Yes. Answers from a PDF cite the page and section they came from; Word files have no fixed pages to cite. Socrate also says so when your document doesn't cover something." },
+      { q: "Which is better for college exams in India?", a: "If your exams are set on your own course material, Socrate is built for that: it works from your {upload types} files and is priced in INR with UPI through Razorpay." },
+      { q: "Do Socrate's answers cite sources?", a: "No. Chat doesn't cite pages yet. {page references}. If your document doesn't cover a question, Socrate says so and labels any general explanation it adds." },
     ],
     related: ["notebooklm-alternative", "pdf-to-flashcards", "pdf-to-quiz"],
     index: true,
-    lastReviewed: "2026-12-28",
+    lastReviewed: "2026-12-29",
   },
   {
     slug: "notebooklm-alternative",
@@ -429,22 +428,22 @@ export const LANDING_PAGES: LandingPage[] = [
     label: "NotebookLM alternative",
     title: "NotebookLM Alternative for Students",
     description:
-      "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: page citations, quizzes, timed practice exams and file types.",
+      "NotebookLM is now Gemini Notebook. See how it compares with Socrate for college exams: quizzes, timed practice exams, file types and price in rupees.",
     h1: "NotebookLM (now Gemini Notebook) alternative for college students",
     answer:
-      "Socrate does what students use NotebookLM for — cited answers from their own files — inside a study platform built for exams, with timed practice exams, downloadable notes and pricing in rupees.",
+      "Socrate answers questions about your own files, as NotebookLM does, inside a study platform built for exams, with timed practice exams, downloadable notes and pricing in rupees.",
     intro: [
-      "NotebookLM is Google's research assistant for your own sources; Google's help pages now call it Gemini Notebook. It's a strong, free tool, and it supports far more source types than Socrate does today. Students often use it for one job: asking questions about their notes and getting answers they can check.",
+      "NotebookLM is Google's research assistant for your own sources; Google's help pages now call it Gemini Notebook. It's a strong, free tool, and it supports far more source types than Socrate does today. Students often use it for one job: asking questions about their notes.",
       "Socrate does that job and is organised around what comes next in a student's week — practising and revising for an exam. This page compares the two using only what Google's own help pages say, with links and the date we checked.",
     ],
     steps: [
       { title: "Upload your file", body: "A chapter, lecture slides exported to PDF, or your notes. Socrate reads every page." },
-      { title: "Ask, and check the page", body: "Answers come from your document and, in a PDF, cite the page and section they used." },
+      { title: "Ask about what you don't follow", body: "Get explanations in plain language. If your document doesn't cover it, Socrate says so and labels any general explanation it adds." },
       { title: "Practise for the exam", body: "Quizzes in five question types and three difficulties, flashcards, and timed practice exams from the sections you choose." },
       { title: "Revise from notes", body: "Structured notes you can edit and download as a formatted PDF." },
     ],
     canDo: [
-      { title: "Exam-shaped practice", body: "Select the sections an exam covers and take a timed practice exam, then review every answer with the section it came from." },
+      { title: "Exam-shaped practice", body: "Select the sections an exam covers and take a timed practice exam, then review every answer." },
       { title: "One place per course", body: "Upload, ask, practise and revise from the same document, without moving between tools." },
       { title: "Pay in rupees, when you need more", body: "Plans are priced in INR, paid through Razorpay with UPI or cards, and don't renew automatically." },
     ],
@@ -467,7 +466,7 @@ export const LANDING_PAGES: LandingPage[] = [
         },
         {
           label: "Answers cite your sources",
-          socrate: "Yes, the page and section, for PDFs",
+          socrate: "Not yet: chat doesn't cite pages. {page references}",
           them: "Yes, \"clear in-line citations\"",
           source: { label: "Google help: overview", url: "https://support.google.com/gemininotebook/answer/16164461" },
         },
@@ -512,6 +511,7 @@ export const LANDING_PAGES: LandingPage[] = [
         heading: "When NotebookLM is the better choice",
         points: [
           "Your sources are Google Docs, Slides or Sheets, web pages, or PowerPoint files you don't want to export.",
+          "You want in-line citations in every answer; Socrate's chat doesn't cite pages yet.",
           "You want Audio or Video Overviews, or mind maps, of your material.",
           "You're doing open-ended research across many sources rather than preparing for a specific exam.",
           "You already pay for a Google AI plan and want everything in one Google account.",
@@ -534,7 +534,7 @@ export const LANDING_PAGES: LandingPage[] = [
       {
         heading: "Built for Indian college exams",
         paragraphs: [
-          "Most college exams in India are set on the syllabus your university publishes and the material your college teaches from: module notes, prescribed chapters and previous papers. Socrate works from exactly that. Upload each module or subject as its own file, check explanations against the pages they cite, then practise with quizzes, flashcards and timed practice exams built from the same file.",
+          "Most college exams in India are set on the syllabus your university publishes and the material your college teaches from: module notes, prescribed chapters and previous papers. Socrate works from exactly that. Upload each module or subject as its own file, ask about what you don't follow, then practise with quizzes, flashcards and timed practice exams built from the same file.",
           "Plans are priced in rupees and paid through Razorpay with UPI or cards. Our exam guides walk through a week of revision for specific exams.",
         ],
         examLinks: true,
@@ -543,13 +543,13 @@ export const LANDING_PAGES: LandingPage[] = [
     ],
     faqs: [
       { q: "Is Socrate better than NotebookLM?", a: "For studying for exams from {upload types} files, Socrate is built for that job, with timed practice exams and downloadable notes. NotebookLM supports many more source types and adds audio and video overviews." },
-      { q: "Does Socrate cite sources like NotebookLM?", a: "Yes. Answers from a PDF cite the page and section they came from; Word files have no fixed pages to cite. Socrate also says so when your document doesn't cover something." },
+      { q: "Does Socrate cite sources like NotebookLM?", a: "No. Chat doesn't cite pages yet. {page references}. If your document doesn't cover a question, Socrate says so and labels any general explanation it adds." },
       { q: "Can I upload Google Docs or PowerPoint files to Socrate?", a: "Not directly. Socrate reads {uploads}, so download a Google Doc as a {upload type} file, or export slides to PDF, first. {uploads in progress}." },
       { q: "Is NotebookLM the same as Gemini Notebook?", a: "Google's help pages now use the name Gemini Notebook for the product, and notebooklm.google redirects to notebook.google." },
     ],
     related: ["chat-with-pdf", "socrate-vs-knowt", "notes-from-pdf"],
     index: true,
-    lastReviewed: "2026-12-28",
+    lastReviewed: "2026-12-29",
   },
 ];
 

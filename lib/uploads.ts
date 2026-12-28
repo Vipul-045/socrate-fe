@@ -25,11 +25,11 @@ export const UPLOAD_TYPE = list(names, "or");
 export const UPLOADS = `${UPLOAD_TYPES} files up to ${maxFileMB} MB each`;
 /** "PowerPoint and EPUB support is in progress" */
 export const UPLOADS_IN_PROGRESS = `${list(inProgress, "and")} support is in progress`;
-/** "Page citations apply to PDFs" */
-export const PAGE_CITATIONS = `Page citations apply to ${list(
-  supported.filter((type) => type.pageCitations).map((type) => `${type.name}s`),
-  "and",
-)}`;
+/** "Notes made from a PDF can include page references" */
+export const PAGE_REFERENCES = `Notes made from a ${list(
+  supported.filter((type) => type.pageReferences).map((type) => type.name),
+  "or",
+)} can include page references`;
 /** ["PDFs", "Word files"] */
 export const UPLOAD_TAGS: readonly string[] = names.map((name) => (name === "PDF" ? "PDFs" : `${name} files`));
 
@@ -38,7 +38,7 @@ const TOKENS: Record<string, string> = {
   "{upload type}": UPLOAD_TYPE,
   "{uploads}": UPLOADS,
   "{uploads in progress}": UPLOADS_IN_PROGRESS,
-  "{page citations}": PAGE_CITATIONS,
+  "{page references}": PAGE_REFERENCES,
 };
 
 /** A content entry with its upload tokens filled in, in every string it holds. */

@@ -18,8 +18,6 @@ import { cn } from "@/lib/utils";
 
 const mockCard =
   "min-w-0 rounded-xl border border-line-strong bg-card p-[clamp(1.125rem,2.8vw,2rem)]";
-const chip =
-  "inline-flex h-[26px] items-center rounded-md border border-line-strong px-2.5 font-mono text-xs text-ink-soft";
 
 function Band({
   id,
@@ -74,10 +72,6 @@ function ChatMock() {
           chain recycles NADH back into NAD⁺, and that chain only runs when
           oxygen is there to accept electrons at the end.
         </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <span className={chip}>p. 142 · §6.3</span>
-          <span className={chip}>p. 147 · Fig. 6.9</span>
-        </div>
       </div>
     </div>
   );

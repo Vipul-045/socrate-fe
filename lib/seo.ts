@@ -28,7 +28,7 @@ export const DEFAULT_TITLE = SITE.brandWithDescriptor;
 
 /** The homepage meta description: the brand line, condensed for snippets. */
 export const DEFAULT_DESCRIPTION =
-  "Socrate (socrate.in) is a study platform for college students: upload PDFs, get answers that cite the page, then practise with quizzes and flashcards.";
+  "Socrate (socrate.in) is a study platform for college students: upload PDFs, get clear explanations, then practise with quizzes and flashcards.";
 
 /**
  * What Socrate is, in one sentence: SITE.brandLine. Used word for word on

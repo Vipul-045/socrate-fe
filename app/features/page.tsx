@@ -22,7 +22,7 @@ export const revalidate = 3600;
 export const metadata = pageMetadata({
   title: "Features: Quizzes, Flashcards & Notes",
   description:
-    "The study tools in Socrate, for your own PDFs: answers that cite the source page, search inside documents, quizzes, flashcards and notes you can export.",
+    "The study tools in Socrate, for your own PDFs: step-by-step explanations, search inside documents, quizzes, flashcards and notes you can export.",
   path: "/features",
 });
 
