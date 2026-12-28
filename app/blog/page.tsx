@@ -9,7 +9,7 @@ import {
   PageHeader,
   Section,
 } from "@/components/site/primitives";
-import { POSTS, formatPostDate } from "@/lib/blog";
+import { formatPostDate, latestPosts } from "@/lib/blog";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -32,7 +32,7 @@ export default function BlogPage() {
 
           {/* First screen, so the list carries on the header's entrance. */}
           <ul className="border-t border-line-strong">
-            {POSTS.map((post, i) => (
+            {latestPosts().map((post, i) => (
               <li
                 key={post.slug}
                 style={{ "--rise-delay": `${200 + Math.min(i, 4) * 60}ms` } as CSSProperties}

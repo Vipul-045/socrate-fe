@@ -8,7 +8,7 @@
  * without one leave it out.
  */
 
-import { POSTS, latestPosts } from "@/lib/blog";
+import { POSTS, isPublishedPost, latestPosts } from "@/lib/blog";
 import { LEGAL_UPDATED } from "@/lib/content";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { examHubIndexable, getExamHub, isPublished, publishedSeoPages, seoPagePath, seoPages } from "@/lib/seo-pages";
@@ -81,7 +81,7 @@ export function siteRoutes(): RouteEntry[] {
       name: post.title,
       summary: post.excerpt,
       group: "blog" as const,
-      index: true,
+      index: isPublishedPost(post),
       lastModified: post.updated ?? post.date,
     })),
     { path: "/contact", name: "Contact", summary: "How to reach the Socrate team.", group: "legal", index: true },

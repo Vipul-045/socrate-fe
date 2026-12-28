@@ -18,6 +18,11 @@ export type Block =
 
 export type Post = {
   slug: string;
+  /**
+   * As for content/pages: a draft still renders at its URL, for review, but is
+   * noindex and in no list, link, sitemap or llms.txt.
+   */
+  status: "draft" | "published";
   title: string;
   /** The <title> before the " — Socrate (socrate.in)" suffix, ≤ 37 characters, when `title` is longer. */
   metaTitle?: string;
@@ -35,6 +40,7 @@ export type Post = {
 export const POSTS: Post[] = [
   {
     slug: "why-re-reading-your-notes-doesnt-work",
+    status: "published",
     title: "Why re-reading your notes doesn't work",
     metaTitle: "Why Re-reading Notes Doesn't Work",
     date: "2026-03-24",
@@ -101,6 +107,7 @@ export const POSTS: Post[] = [
   },
   {
     slug: "how-we-built-an-ai-tutor-that-cites-its-sources",
+    status: "draft",
     title: "How we built an AI tutor that cites its sources",
     metaTitle: "An AI Tutor That Cites Its Sources",
     date: "2026-03-11",
@@ -152,9 +159,11 @@ export const POSTS: Post[] = [
   },
 ];
 
-/** Newest first. */
+export const isPublishedPost = (post: Post) => post.status === "published";
+
+/** Published posts, newest first. */
 export function latestPosts(n = POSTS.length): Post[] {
-  return [...POSTS].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, n);
+  return POSTS.filter(isPublishedPost).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, n);
 }
 
 export function getPost(slug: string): Post | undefined {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/site/breadcrumbs";
 import { Container, MonoLabel, TextLink } from "@/components/site/primitives";
 import { JsonLd } from "@/components/site/json-ld";
-import { POSTS, getPost, formatPostDate, type Block } from "@/lib/blog";
+import { POSTS, getPost, formatPostDate, isPublishedPost, type Block } from "@/lib/blog";
 import { postOgAlt } from "@/lib/og";
 import { siteRoutes } from "@/lib/routes";
 import { blogPostJsonLd, blogPostTrail, ogImagePath, pageMetadata } from "@/lib/seo";
@@ -25,6 +25,7 @@ export async function generateMetadata({ params }: { params: Params }) {
     title: post.metaTitle ?? post.title,
     description: post.description,
     path: `/blog/${post.slug}`,
+    index: isPublishedPost(post),
     article: {
       publishedTime: post.date,
       modifiedTime: post.updated ?? post.date,

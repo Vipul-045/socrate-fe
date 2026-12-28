@@ -69,14 +69,6 @@ export default function AboutPage() {
                 back to the page it came from, and when the document doesn&apos;t
                 contain an answer, Socrate says so instead of guessing.
               </p>
-              <p className={prose}>
-                An answer you can check in ten seconds is worth more than a
-                longer one you have to trust. Read{" "}
-                <TextLink href="/blog/how-we-built-an-ai-tutor-that-cites-its-sources">
-                  how we built an AI tutor that cites its sources
-                </TextLink>{" "}
-                for the details.
-              </p>
             </Row>
 
             <Row title="What you can do with it">

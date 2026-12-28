@@ -39,6 +39,7 @@
  *            indexable, in the sitemap with lastmod = lastReviewed; no rupee
  *            amount, plan name or plan limit on these pages (or in the
  *            section they add to /notebooklm-alternative).
+ *  Blog      a draft post (lib/blog.ts): the same gate as a content page.
  *  Links     broken internal links (from every crawled page, footer
  *            included), sitemap URLs no page links to, renamed-page
  *            redirects that aren't a 308 to the new path.
@@ -494,6 +495,22 @@ for (const page of CONTENT) {
     }
   }
 }
+// Blog posts: the same gate.
+const { POSTS } = (await import(pathToFileURL(join(ROOT, "lib/blog.ts")).href)) as { POSTS: { slug: string; status: "draft" | "published" }[] };
+for (const { slug, status: state } of POSTS) {
+  const path = `/blog/${slug}`;
+  const inSitemap = sitemapUrls.includes(SITE + path);
+  if (state === "published") {
+    if (!inSitemap) fail(path, "published post isn't in the sitemap");
+    continue;
+  }
+  draftPaths.push(path);
+  const { body: html } = await get(path);
+  if (!/noindex/.test(meta(html, "robots") ?? "")) fail(path, "draft post isn't noindex");
+  if (inSitemap) fail(path, "draft post is in the sitemap");
+  if (llms.includes(path)) fail(path, "draft post is in llms.txt");
+  checkPlaceholders(path, html);
+}
 // Drafts are linked from no crawled page — hub, footer, related links, other pages.
 for (const path of draftPaths) {
   const from = [...(linkedFrom.get(path) ?? [])];
@@ -741,7 +758,7 @@ if (process.argv.includes("--lighthouse")) {
 for (const { path, ok } of results) console.log(`${ok ? "ok  " : "FAIL"} ${path}`);
 for (const page of CONTENT) console.log(`${page.status === "published" ? "pub " : "draft"} ${contentPath(page)}`);
 console.log(
-  `\n${sitemapUrls.length} sitemap URLs, ${CONTENT.length} content pages (${draftPaths.length} not indexable), ${linkedFrom.size} internal links checked, plus /robots.txt, /llms.txt, ${SEO_REDIRECTS.length} redirects and ${BAD_PATHS.length} 404s.`,
+  `\n${sitemapUrls.length} sitemap URLs, ${CONTENT.length} content pages and ${POSTS.length} posts (${draftPaths.length} not indexable), ${linkedFrom.size} internal links checked, plus /robots.txt, /llms.txt, ${SEO_REDIRECTS.length} redirects and ${BAD_PATHS.length} 404s.`,
 );
 if (warnings.length) console.log(`\nWarnings:\n  ${warnings.join("\n  ")}`);
 if (failures.length) {
