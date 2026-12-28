@@ -249,6 +249,7 @@ export type Crumb = { name: string; path: string };
  * same entry, so the two always match.
  */
 export const PAGE_TRAILS = {
+  features: [{ name: "Features", path: "/features" }],
   pricing: [{ name: "Pricing", path: "/pricing" }],
   faq: [{ name: "FAQ", path: "/faq" }],
   about: [{ name: "About", path: "/about" }],
@@ -351,6 +352,13 @@ export function pricingJsonLd(plans: SitePlan[], faqs: readonly FaqItem[]) {
       faqPage("/pricing", faqs),
       breadcrumbs(...PAGE_TRAILS.pricing),
     ],
+  };
+}
+
+export function featuresJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [breadcrumbs(...PAGE_TRAILS.features)],
   };
 }
 

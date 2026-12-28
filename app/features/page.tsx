@@ -3,6 +3,7 @@ import { FeatureGrid } from "@/components/site/feature-grid";
 import { FeatureSections } from "@/components/site/feature-sections";
 import { FaqPointer } from "@/components/site/faq";
 import { CtaBand } from "@/components/site/cta-band";
+import { JsonLd } from "@/components/site/json-ld";
 import { Reveal } from "@/components/motion/reveal";
 import {
   Container,
@@ -13,7 +14,7 @@ import {
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { publishedSeoPages, seoPagePath } from "@/lib/seo-pages";
 import { allowanceSentence, freePlan, getPublicPlans } from "@/lib/plans";
-import { pageMetadata } from "@/lib/seo";
+import { PAGE_TRAILS, featuresJsonLd, pageMetadata } from "@/lib/seo";
 
 // The free allowance below is read from the plans (lib/plans.ts).
 export const revalidate = 3600;
@@ -30,10 +31,11 @@ export default async function FeaturesPage() {
 
   return (
     <SiteShell>
+      <JsonLd data={featuresJsonLd()} />
       <Section>
         <Container>
           <PageHeader
-            eyebrow="Features"
+            trail={PAGE_TRAILS.features}
             title="Every study tool, straight from your own notes and PDFs"
             lede="Socrate (socrate.in) is a study platform for college students, built around the material you're actually examined on. Upload a PDF once, then understand it, practise on it and revise from it. Here's what each feature does and how students use it."
           />
