@@ -53,8 +53,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       image: imageFor(seo.slug, seo.h1),
     });
   }
-  const page = getLandingPage(slug);
-  if (!page) return {};
+  const content = getLandingPage(slug);
+  if (!content) return {};
+  const page = withUploadFacts(content);
   return pageMetadata({
     title: page.title,
     description: page.description,

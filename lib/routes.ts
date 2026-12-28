@@ -12,6 +12,7 @@ import { POSTS, latestPosts } from "@/lib/blog";
 import { LEGAL_UPDATED } from "@/lib/content";
 import { LANDING_PAGES } from "@/lib/landing-pages";
 import { examHubIndexable, getExamHub, isPublished, publishedSeoPages, seoPagePath, seoPages } from "@/lib/seo-pages";
+import { withUploadFacts } from "@/lib/uploads";
 
 export type RouteEntry = {
   path: string;
@@ -31,7 +32,7 @@ export function siteRoutes(): RouteEntry[] {
     { path: "/pricing", name: "Pricing", summary: "Plans and prices in INR, what each plan includes, and how paying works.", group: "main", index: true },
     { path: "/faq", name: "FAQ", summary: "File types, accuracy, privacy, mobile use, exports, plans, payments and renewing.", group: "main", index: true },
     { path: "/about", name: "About", summary: "Why Socrate exists and how it approaches AI for studying.", group: "main", index: true },
-    ...LANDING_PAGES.map((page) => ({
+    ...withUploadFacts(LANDING_PAGES).map((page) => ({
       path: `/${page.slug}`,
       name: page.h1,
       summary: page.answer,

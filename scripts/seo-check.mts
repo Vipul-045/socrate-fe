@@ -31,7 +31,9 @@
  *            in the HTML, drafts included; an upload claim that is no longer
  *            true ("PDF only", "DOCX in progress", "any size", "3 PDFs":
  *            lib/stale-claims.ts) in the text, markup or metadata, or in
- *            llms.txt; an unfilled content {token}.
+ *            llms.txt; an unfilled {placeholder} (lib/placeholders.ts) in the
+ *            text, alt text, labels, metadata or markup of any page, drafts
+ *            and sign-in pages included, or in llms.txt and the sitemap.
  *  Content   (content/pages) drafts: noindex, out of the sitemap and
  *            llms.txt, linked from no crawled page; published pages:
  *            indexable, in the sitemap with lastmod = lastReviewed; no rupee
@@ -73,6 +75,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { unfilledPlaceholders } from "../lib/placeholders.ts";
 import { staleClaims } from "../lib/stale-claims.ts";
 import { SITE as CONFIG } from "../site.config.ts";
 
@@ -256,6 +259,17 @@ function pricingProblems(text: string): string[] {
   return out;
 }
 
+/** Everything a page says: text, alt text and labels, title and metadata, JSON-LD. */
+function allCopy(html: string): string {
+  const tags = html.replace(/<script[\s\S]*?<\/script>/gi, " ").match(/<[a-z][^>]*>/gi) ?? [];
+  const attributes = tags.flatMap((tag) => ["content", "alt", "aria-label", "title", "placeholder"].map((name) => attr(tag, name) ?? ""));
+  return [visibleText(html), titleOf(html), ...attributes, ...jsonLdBlocks(html)].join("\n");
+}
+
+function checkPlaceholders(path: string, html: string) {
+  for (const token of unfilledPlaceholders(allCopy(html))) fail(path, `unfilled placeholder ${token}`);
+}
+
 /* ─── Pages ─── */
 
 type Seen = { titles: Map<string, string>; descriptions: Map<string, string>; h1s: Map<string, string> };
@@ -386,8 +400,7 @@ async function checkPage(path: string, sitemapUrl: string, seen: Seen) {
     const i = placeholder.index ?? 0;
     fail(path, `placeholder "${placeholder[0]}" in visible text: …${text.slice(Math.max(0, i - 40), i + 40)}…`);
   }
-  const token = text.match(/\{[a-z][a-z ]*\}/);
-  if (token) fail(path, `unfilled content token ${token[0]}`);
+  checkPlaceholders(path, html);
   for (const claim of staleClaims([text, ...jsonLdBlocks(html), title, description, meta(html, "og:image:alt")].join("\n"))) {
     fail(path, `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
   }
@@ -456,6 +469,7 @@ for (const page of CONTENT) {
   const robots = meta(html, "robots") ?? "";
   const main = textOf(mainHtml(html));
   if (html.includes(TODO_MARKER)) fail(path, `${TODO_MARKER} in the HTML`);
+  if (!entry) checkPlaceholders(path, html); // the sitemap's pages are checked above
   for (const what of pricingProblems(main)) fail(path, `contains ${what}; content pages link to /pricing instead`);
   if (page.kind === "exam" && !/Home[\s\S]*Exams/.test(JSON.stringify(jsonLdBlocks(html)))) fail(path, "breadcrumbs aren't Home › Exams › page");
   const expectedType = page.kind === "comparison" ? "Article" : page.kind === "exam-hub" ? "CollectionPage" : "WebPage";
@@ -578,6 +592,10 @@ for (const { from, to } of SEO_REDIRECTS) {
   if (status !== 308 || !location?.endsWith(to)) fail(from, `expected 308 → ${to}, got ${status} → ${location}`);
 }
 
+// Built pages outside the sitemap: nothing left in {braces} there either.
+for (const path of ["/login", "/checkout", "/reset-password", "/verify-email", BAD_PATHS[0]]) checkPlaceholders(path, (await get(path)).body);
+for (const token of unfilledPlaceholders(sitemapXml)) fail("/sitemap.xml", `unfilled placeholder ${token}`);
+
 // Real 404s, kept out of the index.
 for (const bad of BAD_PATHS) {
   const { status, body } = await get(bad);
@@ -612,6 +630,7 @@ for (const bad of BAD_PATHS) {
   if (lines[4] !== LLMS_DISAMBIGUATION) fail("/llms.txt", "no disambiguation line after the definition");
   if (/\bnull\b|\bundefined\b|NaN|₹null|TODO/.test(body)) fail("/llms.txt", "placeholder text");
   for (const claim of staleClaims(body)) fail("/llms.txt", `says "${claim}", which is no longer true (lib/stale-claims.ts)`);
+  for (const token of unfilledPlaceholders(body)) fail("/llms.txt", `unfilled placeholder ${token}`);
   for (const url of sitemapUrls) if (!body.includes(`(${url})`)) fail("/llms.txt", `doesn't list ${url}`);
 }
 
