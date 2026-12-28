@@ -29,5 +29,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx tsc --noEmit
       - run: npm run seo:ci
+      # After the build: it writes next-env.d.ts, which types the *.jpg imports.
+      - run: npx tsc --noEmit
