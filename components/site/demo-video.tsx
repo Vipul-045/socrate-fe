@@ -73,7 +73,7 @@ function inFullscreen(video: HTMLVideoElement | null) {
 
 /**
  * The demo well. Only the poster loads with the page. Once the well is
- * about a screen away the film starts loading, and when half of it is on
+ * about a screen away the film's header loads, and when half of it is on
  * screen it plays by itself: muted, inline and looping, since browsers
  * only let a film start without a click if it's silent. It pauses when
  * less than a quarter is left in view or the tab is hidden, and picks up
@@ -203,11 +203,13 @@ export function DemoVideo({
     return !blockedRef.current && autoplayWanted();
   }
 
-  /** About a screen away: start buffering, if it's going to play itself. */
+  /** About a screen away: fetch the film's header, if it's going to play
+      itself. Only that: "auto" pulled megabytes of it over mobile data while
+      it was still off screen, on tall phones before any scrolling at all. */
   function preload() {
     const video = videoRef.current;
     if (!video || !canAutoplay()) return false;
-    video.preload = "auto";
+    video.preload = "metadata";
     attachSource();
     return true;
   }
